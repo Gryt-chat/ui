@@ -1360,11 +1360,11 @@ type DemoMedia = "video" | "picture" | "avatar";
 
 // c1 is sampled from where each banner meets the card, so the two run together.
 const MEMBER_CARD_PEOPLE: Record<string, { status: string; pronouns: string | null; bio: string | null; c1: string; c2: string; banner: string; avatar: string }> = {
-  Kari: { status: "online", pronouns: "she/her", bio: "Mostly here for the voice channels.", c1: "#2d4b7c", c2: "#141f38", banner: "/video-demo.mp4", avatar: "" },
-  Jonas: { status: "offline", pronouns: "he/him", bio: "Back on Monday.", c1: "#2c3a55", c2: "#141c2c", banner: "/webhook-cards/sample-image.jpg", avatar: "/video-demo.mp4" },
-  Mina: { status: "in_voice", pronouns: "they/them", bio: "Up late fixing the server again.", c1: "#2d4b7c", c2: "#191a3f", banner: "/video-demo.mp4", avatar: "" },
-  Emil: { status: "online", pronouns: null, bio: "Ask me about keyboards.", c1: "#324978", c2: "#121a2e", banner: "/video-demo.mp4", avatar: "/video-demo.mp4" },
-  Sofie: { status: "online", pronouns: "she/her", bio: null, c1: "#2c3a55", c2: "#1a2233", banner: "/webhook-cards/sample-image.jpg", avatar: "" }
+  Kari: { status: "online", pronouns: "she/her", bio: "Mostly here for the voice channels.", c1: "#130f39", c2: "#0b0920", banner: "/_glass/waves-banner.mp4", avatar: "/_glass/p-kari.jpg" },
+  Jonas: { status: "offline", pronouns: "he/him", bio: "Back on Monday.", c1: "#8c71c6", c2: "#3d2a6e", banner: "/_glass/pink-banner.jpg", avatar: "/_glass/p-jonas.jpg" },
+  Mina: { status: "in_voice", pronouns: "they/them", bio: "Up late fixing the server again.", c1: "#3d3e3b", c2: "#141414", banner: "/_glass/chrome-banner.mp4", avatar: "/_glass/p-mina.jpg" },
+  Emil: { status: "online", pronouns: null, bio: "Ask me about keyboards.", c1: "#2f2935", c2: "#121016", banner: "/_glass/sphere-banner.jpg", avatar: "/_glass/p-emil.jpg" },
+  Sofie: { status: "online", pronouns: "she/her", bio: null, c1: "#252847", c2: "#0f1128", banner: "/_glass/cool-banner.jpg", avatar: "/_glass/p-sofie.jpg" }
 };
 
 function MemberCardExample({ people, compact, media }: { people: string[]; compact?: boolean; media?: DemoMedia }) {
@@ -1375,7 +1375,8 @@ function MemberCardExample({ people, compact, media }: { people: string[]; compa
         const person = MEMBER_CARD_PEOPLE[name];
         const isVideo = person.banner.endsWith(".mp4");
         const showBanner = media === undefined ? true : media !== "avatar";
-        const videoAvatar = person.avatar.endsWith(".mp4");
+        const avatar = media === "avatar" ? `/_glass/${name === "Jonas" ? "chrome" : "waves"}-avatar.mp4` : person.avatar;
+        const videoAvatar = avatar.endsWith(".mp4");
         return (
           <MemberCard
             key={name}
@@ -1383,7 +1384,7 @@ function MemberCardExample({ people, compact, media }: { people: string[]; compa
             status={person.status}
             channelName={person.status === "in_voice" ? "Lounge" : undefined}
             owlHex={person.c1}
-            avatarSrc={person.avatar || owlAvatarDataUri(avatarSeed(name) ?? name)}
+            avatarSrc={avatar || owlAvatarDataUri(avatarSeed(name) ?? name)}
             avatarType={videoAvatar ? "video" : "image"}
             bannerType={isVideo ? "video" : "image"}
             bannerUrl={showBanner ? person.banner : null}
