@@ -15,7 +15,6 @@ import { AppShell } from "./AppShell";
 import { useApplySiteTheme } from "./lib/theme/siteTheme";
 import { mdxComponents } from "./components/MdxComponents";
 import { ComponentDocPage } from "./pages/componentDocs";
-import { ExampleFullPage, ExamplePage, exampleDocs } from "./pages/examples";
 import { AvatarsPage } from "./pages/AvatarsPage";
 import { HomePage } from "./pages/HomePage";
 import { InstallationPage } from "./pages/InstallationPage";
@@ -46,20 +45,12 @@ const router = createBrowserRouter([
         element: <Navigate replace to="/components/button" />
       },
       { path: "components/:component", element: <ComponentDocPage /> },
-      {
-        path: "examples",
-        element: <Navigate replace to={`/examples/${exampleDocs[0].slug}`} />
-      },
-      { path: "examples/:example", element: <ExamplePage /> },
       // Inside the shell on purpose: a dead end is a better place to be with
       // the sidebar than without it. nginx serves dist/404.html for these, so
       // the status code is a real 404 and this is what renders on top of it.
       { path: "*", element: <NotFoundPage /> }
     ]
   },
-  // Outside the shell on purpose: these are whole screens, and a sidebar next
-  // to a sign-in page is not the thing being shown.
-  { path: "/examples/:example/full", element: <ExampleFullPage /> },
   // A shared card alone at 1200 by 630, which the og service screenshots for its link preview.
   { path: "/card/og", element: <CardOgPage /> },
   { path: "/avatars/og", element: <OwlOgPage /> },

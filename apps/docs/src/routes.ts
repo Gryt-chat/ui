@@ -16,12 +16,11 @@
  */
 
 import { componentDocs } from "./componentMeta";
-import { exampleDocs } from "./exampleMeta";
 
 /**
  * Routes with nothing substituted into them. "" is the root.
  *
- * `components` and `examples` redirect into their first child the moment React
+ * `components` redirects into its first child the moment React
  * takes over, but they still need a file. Without one nginx would 404 a path
  * the router handles perfectly well.
  */
@@ -37,18 +36,11 @@ export const staticRoutes = [
   "eggs/og",
   "card",
   "card/og",
-  "components",
-  "examples"
+  "components"
 ];
 
 /** Every path nginx should serve, without leading slashes. */
 export const docsRoutes: string[] = [
   ...staticRoutes,
-  ...componentDocs.map((doc) => `components/${doc.slug}`),
-  ...exampleDocs.flatMap((doc) => [
-    `examples/${doc.slug}`,
-    // The full-screen variant lives outside the shell and is the same example,
-    // so it is written to disk but kept out of search results.
-    `examples/${doc.slug}/full`
-  ])
+  ...componentDocs.map((doc) => `components/${doc.slug}`)
 ];

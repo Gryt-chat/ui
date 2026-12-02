@@ -15,9 +15,8 @@ import {
 } from "./components/CommandPalette";
 import { DocsFooter } from "./components/DocsFooter";
 import { ThemeSwitcher } from "./components/ThemeSwitcher";
-import { freshnessBadge } from "./freshness";
+import { freshnessBadge, newRoutes } from "./freshness";
 import { componentNavSections } from "./pages/componentDocs";
-import { exampleNavSection } from "./pages/examples";
 
 interface NavItem {
   href: string;
@@ -30,7 +29,7 @@ interface NavSection {
   items: NavItem[];
 }
 
-const navSections: NavSection[] = [
+const allSections: NavSection[] = [
   {
     title: "Docs",
     items: [
@@ -43,16 +42,6 @@ const navSections: NavSection[] = [
       { href: "/eggs", label: "Eggs" },
       { href: "/card", label: "Build your own card" }
     ]
-  },
-  // Above the components, not below them. Someone arriving at a component
-  // library wants to see it built into something before they read the props
-  // table for Button.
-  {
-    title: exampleNavSection.title,
-    items: exampleNavSection.items.map((item) => ({
-      href: `/examples/${item.slug}`,
-      label: item.name
-    }))
   },
   ...componentNavSections.map((section) => ({
     title: section.title,
@@ -75,6 +64,14 @@ const navSections: NavSection[] = [
   }
 ];
 
+// New pages lead their own section until their tag expires, newest first.
+const fresh = newRoutes();
+const freshRank = (href: string) => (fresh.includes(href) ? fresh.indexOf(href) : fresh.length);
+const navSections: NavSection[] = allSections.map((section) => ({
+  ...section,
+  items: [...section.items].sort((a, b) => freshRank(a.href) - freshRank(b.href))
+}));
+
 const paletteEntries: PaletteEntry[] = navSections
   .filter((section) => section.title !== "Resources")
   .flatMap((section) =>
@@ -93,6 +90,10 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { pathname } = useLocation();
   const wide = WIDE_ROUTES.includes(pathname);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -292,8 +293,8 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         />
       ) : null}
       {navSections.map((section) => (
-        <section key={section.title} className="pb-4">
-          <h2 className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gryt-muted">
+        <section key={section.title} className="mb-4 border-t border-gryt-border pt-3 first-of-type:border-t-0 first-of-type:pt-0">
+          <h2 className="px-3 pb-2 text-xs font-bold uppercase tracking-wider text-gryt-text">
             {section.title}
           </h2>
           <ul>

@@ -6,8 +6,11 @@ import {
   Avatar,
   Badge,
   BUILTIN_CARD_STYLES,
+  CARD_PATTERNS,
+  decodeGrytCard,
   Button,
   Card,
+  CardIcon,
   CheckboxGroup,
   Collapsible,
   Combobox,
@@ -59,7 +62,7 @@ import {
   standardEmojiGroups,
   useToastManager
 } from "@gryt/ui";
-import { avatarSeed, owlAvatarDataUri } from "@gryt/owl";
+import { avatarSeed, owlAvatarColour, owlAvatarDataUri } from "@gryt/owl";
 import { Bell, DotsThree, PaperPlaneTilt } from "@phosphor-icons/react";
 import type {
   BadgePlacement,
@@ -77,6 +80,7 @@ import { Preview } from "../components/Preview";
 import type { ComponentDoc } from "../componentMeta";
 import { componentDocs } from "../componentMeta";
 import { NestedDialogs } from "../examples/NestedDialogs";
+import { type ComponentExample, componentExamples } from "./componentExamples";
 import { useSiteTheme } from "../lib/theme/siteTheme";
 
 const emojiPickerGroups = [
@@ -112,6 +116,7 @@ export function ComponentDocPage() {
     return <Navigate replace to="/components/button" />;
   }
 
+  const sections = interactiveExamples[doc.slug] ?? componentExamples[doc.slug];
   const index = componentDocs.findIndex((entry) => entry.slug === doc.slug);
   const previous = componentDocs[index - 1];
   const next = componentDocs[index + 1];
@@ -135,10 +140,27 @@ export function ComponentDocPage() {
       <Preview>
         <ComponentPreview preview={doc.preview} />
       </Preview>
-      <CodeBlock code={doc.code} language="tsx" title={`${doc.name}.tsx`} />
+      {sections ? (
+        <CodeBlock code={`import { ${doc.importName} } from "@gryt/ui";`} language="tsx" title="Import" />
+      ) : (
+        <CodeBlock code={doc.code} language="tsx" title={`${doc.name}.tsx`} />
+      )}
+
+      {sections?.map((example) => (
+        <section key={example.title} className="mt-(--space-lg) border-t border-gryt-border pt-(--space-md)">
+          <h2 className="m-0 font-display text-[length:var(--text-lg)] font-semibold tracking-[-0.015em] text-gryt-text">
+            {example.title}
+          </h2>
+          {example.note && <p className="mt-1 max-w-[62ch] text-sm leading-6 text-gryt-muted">{example.note}</p>}
+          <Preview>
+            <div className="flex flex-wrap items-center gap-3">{example.preview}</div>
+          </Preview>
+          <CodeBlock code={example.code} language="tsx" title={`${example.title}.tsx`} />
+        </section>
+      ))}
 
       {doc.examples?.map((example) => (
-        <section key={example.title} className="mt-(--space-lg)">
+        <section key={example.title} className="mt-(--space-lg) border-t border-gryt-border pt-(--space-md)">
           <h2 className="m-0 font-display text-[length:var(--text-lg)] font-semibold tracking-[-0.015em] text-gryt-text">
             {example.title}
           </h2>
@@ -199,6 +221,14 @@ export function ComponentPreview({
   const [tabValue, setTabValue] = useState("chat");
   const [muted, setMuted] = useState(false);
   const [layout, setLayout] = useState<string[]>(["grid"]);
+
+  if (preview === "member-card-chips") return <MemberCardRoles />;
+  if (preview === "member-card-moderation") return <MemberCardRoles moderation />;
+  if (preview === "member-card-owls") return <MemberCardOwls />;
+  if (preview === "member-card-my-owl") return <MemberCardOwls pattern="my-owl" />;
+  if (preview.startsWith("member-card-style-")) return <MemberCardStyle id={preview.slice(18)} />;
+  if (preview.startsWith("member-card-patterns-")) return <MemberCardPatterns group={preview.slice(21)} />;
+  if (preview.startsWith("member-card-status-")) return <MemberCardStatus status={preview.slice(19)} />;
 
   switch (preview) {
     case "button":
@@ -550,15 +580,15 @@ export function ComponentPreview({
     case "webhook-card":
       return <WebhookCardExample />;
     case "member-card":
-      return <MemberCardExample people={["Kari", "Jonas", "Mina"]} />;
+      return <MemberCardShowcase />;
     case "member-card-compact":
-      return <MemberCardExample people={["Emil", "Mina", "Kari", "Sofie"]} compact />;
+      return <MemberCardExample people={["Selma", "Jonas", "Kari", "Magnus"]} compact />;
     case "member-card-video":
-      return <MemberCardExample people={["Mina", "Kari"]} media="video" />;
+      return <MemberCardExample people={["Jonas", "Kari"]} media="video" />;
     case "member-card-picture":
-      return <MemberCardExample people={["Sofie", "Jonas"]} media="picture" />;
+      return <MemberCardExample people={["Magnus", "Ingrid"]} media="picture" />;
     case "member-card-avatar":
-      return <MemberCardExample people={["Jonas", "Emil"]} media="avatar" />;
+      return <MemberCardExample people={["Ingrid", "Selma"]} media="avatar" />;
     case "thumb":
       return (
         <Thumb>
@@ -1372,11 +1402,11 @@ type DemoMedia = "video" | "picture" | "avatar";
 
 // c1 is sampled from where each banner meets the card, so the two run together.
 const MEMBER_CARD_PEOPLE: Record<string, { status: string; pronouns: string | null; bio: string | null; c1: string; c2: string; banner: string; avatar: string }> = {
-  Kari: { status: "online", pronouns: "she/her", bio: "Mostly here for the voice channels.", c1: "#2d4b7c", c2: "#141f38", banner: "/video-demo.mp4", avatar: "" },
-  Jonas: { status: "offline", pronouns: "he/him", bio: "Back on Monday.", c1: "#2c3a55", c2: "#141c2c", banner: "/webhook-cards/sample-image.jpg", avatar: "/video-demo.mp4" },
-  Mina: { status: "in_voice", pronouns: "they/them", bio: "Up late fixing the server again.", c1: "#2d4b7c", c2: "#191a3f", banner: "/video-demo.mp4", avatar: "" },
-  Emil: { status: "online", pronouns: null, bio: "Ask me about keyboards.", c1: "#324978", c2: "#121a2e", banner: "/video-demo.mp4", avatar: "/video-demo.mp4" },
-  Sofie: { status: "online", pronouns: "she/her", bio: null, c1: "#2c3a55", c2: "#1a2233", banner: "/webhook-cards/sample-image.jpg", avatar: "" }
+  Kari: { status: "online", pronouns: null, bio: null, c1: "#130f39", c2: "#0b0920", banner: "/member-card/waves-banner.mp4", avatar: "/member-card/saitama.gif" },
+  Ingrid: { status: "offline", pronouns: null, bio: null, c1: "#8c71c6", c2: "#3d2a6e", banner: "/member-card/pink-banner.jpg", avatar: "/member-card/chrome-face.jpg" },
+  Jonas: { status: "in_voice", pronouns: "Giga/Chad", bio: null, c1: "#0b0b0b", c2: "#040404", banner: "/member-card/chrome-banner.mp4", avatar: "/member-card/dark-figure.jpg" },
+  Selma: { status: "online", pronouns: null, bio: "keyboards > people", c1: "#141118", c2: "#08070a", banner: "/member-card/sphere-banner.jpg", avatar: "/member-card/lilac-face.jpg" },
+  Magnus: { status: "online", pronouns: null, bio: null, c1: "#252847", c2: "#0f1128", banner: "/member-card/cool-banner.jpg", avatar: "/member-card/gamer-cat.jpg" }
 };
 
 function MemberCardExample({ people, compact, media }: { people: string[]; compact?: boolean; media?: DemoMedia }) {
@@ -1387,7 +1417,8 @@ function MemberCardExample({ people, compact, media }: { people: string[]; compa
         const person = MEMBER_CARD_PEOPLE[name];
         const isVideo = person.banner.endsWith(".mp4");
         const showBanner = media === undefined ? true : media !== "avatar";
-        const videoAvatar = person.avatar.endsWith(".mp4");
+        const avatar = media === "avatar" ? `/member-card/${name === "Ingrid" ? "chrome" : "waves"}-avatar.mp4` : person.avatar;
+        const videoAvatar = avatar.endsWith(".mp4");
         return (
           <MemberCard
             key={name}
@@ -1395,7 +1426,7 @@ function MemberCardExample({ people, compact, media }: { people: string[]; compa
             status={person.status}
             channelName={person.status === "in_voice" ? "Lounge" : undefined}
             owlHex={person.c1}
-            avatarSrc={person.avatar || owlAvatarDataUri(avatarSeed(name) ?? name)}
+            avatarSrc={avatar}
             avatarType={videoAvatar ? "video" : "image"}
             bannerType={isVideo ? "video" : "image"}
             bannerUrl={showBanner ? person.banner : null}
@@ -1409,10 +1440,382 @@ function MemberCardExample({ people, compact, media }: { people: string[]; compa
               statusLine: null
             }}
           >
-            {compact && <a className="shrink-0 text-xs underline" href="#compact">Full card</a>}
+            {compact ? <a className="shrink-0 text-xs underline" href="#compact">Full card</a> : CARD_ACTIONS}
           </MemberCard>
         );
       })}
+    </div>
+  );
+}
+
+const DEMO_USERS: { name: string; bio: string | null }[] = [
+  { name: "frostbyte", bio: null },
+  { name: "mossy", bio: ":3" },
+  { name: "kebabmaster", bio: null },
+  { name: "nightowl_", bio: null },
+  { name: "Vortex", bio: null },
+  { name: "sleepyhead", bio: null },
+  { name: "Rusty", bio: null },
+  { name: "lemon", bio: null },
+  { name: "xX_Toast_Xx", bio: "lol" },
+  { name: "Hexa", bio: null },
+  { name: "wafflezz", bio: null },
+  { name: "Grimm", bio: null },
+  { name: "pixelpia", bio: "Streamer and cat person" },
+  { name: "Bjorn", bio: null },
+  { name: "zuzu", bio: null },
+  { name: "Tank", bio: null },
+  { name: "noodle", bio: ":)" },
+  { name: "Ravenwood", bio: null },
+  { name: "mikkel02", bio: null },
+  { name: "Static", bio: null },
+  { name: "Cloudy", bio: "admin on the mc server" },
+  { name: "Pepper", bio: null },
+  { name: "dusk", bio: null },
+  { name: "Kodiak", bio: null }
+];
+
+// Picked once per page load, so a card doesn't change while it's on screen.
+const demoUsers = [...DEMO_USERS].sort(() => Math.random() - 0.5);
+// Colours stay the owl's own, so only the pattern is random.
+const DEMO_PATTERNS = ["none", "dots", "contours", "weave", "gradient", "dusk", "my-owl", "gryt-faces"];
+const demoStyles = demoUsers.map(() => ({
+  ...BUILTIN_CARD_STYLES[0].style,
+  pattern: DEMO_PATTERNS[Math.floor(Math.random() * DEMO_PATTERNS.length)]
+}));
+const demoUser = (slot: number) => demoUsers[slot % demoUsers.length];
+const demoStyle = (slot: number) => demoStyles[slot % demoStyles.length];
+const demoProfile = (slot: number) => ({ bio: demoUser(slot).bio, pronouns: null, statusLine: null });
+
+// The row a real card ends in. Drawn only, since these cards aren't connected to a server.
+const CARD_ACTIONS = (
+  <div className="gmc-acts" aria-hidden="true">
+    <span className="gmc-ib"><CardIcon.chat /></span>
+    <span className="gmc-ib"><CardIcon.friend /></span>
+    <span className="gmc-ib quiet"><CardIcon.at /></span>
+    <span className="sp" />
+    <span className="gmc-ib danger"><CardIcon.flag /></span>
+    <span className="gmc-ib quiet"><CardIcon.more /></span>
+  </div>
+);
+
+const CARD_MODERATION = (
+  <div className="gmc-mod" aria-hidden="true">
+    <div className="gmc-mod-h">
+      <span>Moderation</span>
+      <span>You outrank them</span>
+    </div>
+    <div className="gmc-acts">
+      <span className="gmc-ib text"><CardIcon.roles /> Roles <CardIcon.caret /></span>
+      <span className="gmc-ib"><CardIcon.mic /></span>
+      <span className="gmc-ib"><CardIcon.deaf /></span>
+      <span className="gmc-ib"><CardIcon.disc /></span>
+      <span className="sp" />
+      <span className="gmc-ib danger"><CardIcon.kick /></span>
+      <span className="gmc-ib danger"><CardIcon.ban /></span>
+    </div>
+  </div>
+);
+
+function MemberCardRoles({ moderation }: { moderation?: boolean }) {
+  const { appearance } = useSiteTheme();
+  return (
+    <div className={CARD_GRID}>
+      {[16, 17].map((slot, i) => (
+        <MemberCard
+          key={slot}
+          {...owlCard(demoUser(slot).name)}
+          status={moderation ? "in_voice" : "online"}
+          channelName={moderation ? "Lounge" : undefined}
+          chips={i === 0 ? [{ id: "admin", name: "Admin" }, { id: "contributor", name: "Contributor" }] : [{ id: "beta", name: "Beta Tester" }]}
+          appearance={appearance}
+          profile={{ ...demoProfile(slot), cardStyle: demoStyle(slot) }}
+        >
+          {CARD_ACTIONS}
+          {moderation && CARD_MODERATION}
+        </MemberCard>
+      ))}
+    </div>
+  );
+}
+
+function owlCard(name: string) {
+  const seed = avatarSeed(name) ?? name;
+  return { name, owlHex: owlAvatarColour(seed), avatarSrc: owlAvatarDataUri(seed), seedKey: name, worn: seed };
+}
+const PLAIN_PROFILE = { bio: null, pronouns: null, statusLine: null };
+const CARD_GRID = "grid w-full grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] items-start gap-4";
+
+function MemberCardStyle({ id, ids }: { id?: string; ids?: string[] }) {
+  const { appearance } = useSiteTheme();
+  const shown = ids ?? [id ?? "owl"];
+  const first = 3 + BUILTIN_CARD_STYLES.findIndex((s) => s.id === shown[0]);
+  return (
+    <div className={CARD_GRID}>
+      {shown.map((styleId, i) => (
+        <MemberCard
+          key={styleId}
+          {...owlCard(demoUser(first + i).name)}
+          status="online"
+          appearance={appearance}
+          profile={{ ...demoProfile(first + i), cardStyle: BUILTIN_CARD_STYLES.find((s) => s.id === styleId)?.style ?? BUILTIN_CARD_STYLES[0].style }}
+        >
+          {CARD_ACTIONS}
+        </MemberCard>
+      ))}
+    </div>
+  );
+}
+
+// The icon and emoji patterns need a picker's choice to draw, so they aren't sampled here.
+type ShowcaseCard = {
+  name: string;
+  bio: string;
+  c1: string;
+  c2: string;
+  avatar: string;
+  banner?: string;
+  pattern?: string;
+  emoji?: string;
+  /** A style link from the card builder. Wins over the colours above. */
+  style?: string;
+  status?: string;
+  chips?: string[];
+  moderation?: boolean;
+  game?: string;
+  activity?: { appId: string; details: string; state: string; party: { size: number; max: number } };
+  span: string;
+  compact?: boolean;
+};
+
+// Each card's colours are sampled from its own banner and picture, so nothing clashes.
+const SHOWCASE: ShowcaseCard[] = [
+  { name: "Kari", chips: ["Owner"], bio: "", c1: "#130f39", c2: "#0b0920", avatar: "saitama.gif", banner: "waves-banner.mp4", span: "lg:col-span-4" },
+  { name: "Anon", bio: "", c1: "#010101", c2: "#010101", avatar: "bubble-person.jpg", banner: "keycap-banner.jpg", style: "card=b4b&colour=solid&c1=010101&cover=card&fade=none&pScale=200&pRotate=14&pOpacity=10&pFade=top&pSeed=3008&pStroke=109&edge=0", span: "lg:col-span-2" },
+  { name: "Magnus", chips: ["Moderator"], bio: "gn every thursday, dm me", c1: "#252847", c2: "#0f1128", avatar: "gamer-cat.jpg", banner: "cool-banner.jpg", span: "lg:col-span-2" },
+  { name: "D0nk", chips: ["Featured"], moderation: true, bio: "", c1: "#030204", c2: "#030204", avatar: "d0nk.jpg", banner: "swirls-banner.jpg", game: "Counter-Strike 2", activity: { appId: "1158877933042143272", details: "Premier · Ancient", state: "In a match", party: { size: 5, max: 5 } }, style: "card=b4b&colour=solid&c1=030204&fade=full&pScale=50&pOpacity=22&pSeed=1422&pInk=080808&pIcon=heart&pEmoji=unicode%3A%F0%9F%A9%B6&pStroke=200&pLayer=front&edge=0&bannerSize=short", span: "lg:col-span-2 lg:row-span-2" },
+  { name: "Ingrid", chips: ["Contributor", "Beta Tester"], bio: "", c1: "#8c71c6", c2: "#3d2a6e", avatar: "chrome-face.jpg", banner: "pink-banner.jpg", span: "lg:col-span-2" },
+  { name: "Emily", bio: ":3", c1: "#e698a8", c2: "#e698a8", avatar: "pink-cat.jpg", banner: "heart-clouds-banner.jpg", style: "card=b4b&colour=solid&c1=e698a8&pattern=stars-6&cover=card&fade=full&pScale=200&pRotate=14&pOpacity=10&pFade=top&pSeed=3008&pStroke=109&edge=2", span: "lg:col-span-2" }
+];
+const SHOWCASE_COMPACT: ShowcaseCard[] = [
+  { name: "Selma", bio: "", c1: "#141118", c2: "#08070a", avatar: "lilac-face.jpg", banner: "sphere-banner.jpg", span: "" },
+  { name: "Aksel", bio: "", c1: "#7a7a7a", c2: "#2a2a2a", avatar: "chrome-head.jpg", pattern: "contours", span: "" }
+];
+
+function ShowcaseMemberCard({ card }: { card: ShowcaseCard }) {
+  const { appearance } = useSiteTheme();
+  const video = card.banner?.endsWith(".mp4");
+  return (
+    <MemberCard
+      name={card.name}
+      seedKey={card.name}
+      owlHex={card.c1}
+      avatarSrc={`/member-card/${card.avatar}`}
+      status={card.status ?? "online"}
+      bannerType={video ? "video" : "image"}
+      bannerUrl={card.banner ? `/member-card/${card.banner}` : null}
+      game={card.game ? { type: "playing", name: card.game, startedAt: Date.now() - 1_500_000, ...card.activity } : undefined}
+      compact={card.compact}
+      chips={card.chips?.map((name) => ({ id: name, name }))}
+      appearance={appearance}
+      profile={{
+        bio: card.bio || null,
+        pronouns: null,
+        statusLine: null,
+        cardStyle: (card.style ? decodeGrytCard(card.style) : null) ?? { ...BUILTIN_CARD_STYLES[0].style, fill: "gradient", c1: card.c1, c2: card.c2, angle: 180, pattern: card.pattern ?? "none", ...(card.emoji ? { pEmoji: card.emoji, pOpacity: 40, pScale: 150 } : {}) }
+      }}
+    >
+      {card.compact ? (
+        <a className="shrink-0 text-xs underline" href="#compact">Full card</a>
+      ) : (
+        <>
+          {CARD_ACTIONS}
+          {card.moderation && CARD_MODERATION}
+        </>
+      )}
+    </MemberCard>
+  );
+}
+
+function MemberCardShowcase() {
+  const { appearance } = useSiteTheme();
+  return (
+    <div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-6 [&_.gmc-frame]:w-full! [&>div>.gmc-frame]:h-full! [&>div>.gmc-frame>.gmc]:h-full!">
+      {SHOWCASE.map((card) => (
+        <div key={card.name} className={`min-w-0 ${card.span}`}>
+          <ShowcaseMemberCard card={card} />
+        </div>
+      ))}
+      <div className="flex min-w-0 flex-col justify-center gap-3 lg:col-span-2">
+        {SHOWCASE_COMPACT.map((card) => (
+          <div key={card.name}>
+            <ShowcaseMemberCard card={{ ...card, compact: true }} />
+          </div>
+        ))}
+      </div>
+      <div className="min-w-0 lg:col-span-2">
+        <ShowcaseMemberCard card={{ name: "Ingy", bio: "stardew addict 🌱", c1: "#b6957a", c2: "#b6957a", avatar: "bunny.jpg", game: "Stardew Valley", activity: { appId: "359509387670192128", details: "Summer 12, Year 2", state: "Pelican Town", party: { size: 2, max: 4 } }, style: "card=b4b&colour=solid&c1=b6957a&pattern=icon&cover=card&fade=none&pScale=50&pOpacity=22&pSeed=1422&pInk=080808&pIcon=heart&pEmoji=unicode%3A%F0%9F%A9%B6&pStroke=200&pLayer=front&edge=2&bannerSize=short", span: "" }} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
+        <div>
+          <ShowcaseMemberCard card={{ name: "Frogert", bio: "", c1: "#0b1913", c2: "#0b1913", avatar: "frogert.png", banner: "frogert-banner.jpg", style: "card=b4b&colour=solid&c1=0b1913&cover=card&fade=none&pScale=106&pRotate=30&pFade=bottom&pSeed=25362&pInk=4a87dc&pStroke=150&pLayer=front&bannerSize=short", span: "" }} />
+        </div>
+          <div className="min-h-0 flex-1 [&_.gmc-frame]:h-full! [&_.gmc]:h-full!">
+            <MemberCard {...owlCard(demoUser(13).name)} status="online" appearance={appearance} profile={{ ...demoProfile(13), cardStyle: demoStyle(13) }}>{CARD_ACTIONS}</MemberCard>
+          </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
+          <div className="min-h-0 flex-1 [&_.gmc-frame]:h-full! [&_.gmc]:h-full!">
+            <MemberCard {...owlCard(demoUser(14).name)} status="online" appearance={appearance} profile={{ ...demoProfile(14), cardStyle: demoStyle(14) }}>{CARD_ACTIONS}</MemberCard>
+          </div>
+          <div className="min-h-0 flex-1 [&_.gmc-frame]:h-full! [&_.gmc]:h-full!">
+            <MemberCard {...owlCard(demoUser(15).name)} status="online" appearance={appearance} profile={{ ...demoProfile(15), cardStyle: demoStyle(15) }}>{CARD_ACTIONS}</MemberCard>
+          </div>
+      </div>
+    </div>
+  );
+}
+
+function VideoDemo({ src, poster, autoLoad, recover }: { src: string; poster?: string; autoLoad?: boolean; recover?: boolean }) {
+  const [volume, setVolume] = useState(80);
+  const [current, setCurrent] = useState(src);
+  return (
+    <div className="w-full max-w-md">
+      <VideoPlayer
+        src={current}
+        poster={poster}
+        fileName="sample-clip.mp4"
+        autoLoad={autoLoad}
+        volume={volume}
+        onVolumeChange={setVolume}
+        onError={recover ? () => setCurrent("/video-demo.mp4") : undefined}
+      />
+    </div>
+  );
+}
+
+const WEBHOOK_WIDE = "w-full max-w-md";
+const webhook = (title: string, card: WebhookCardData, code: string, markdown = true): ComponentExample => ({
+  title,
+  code,
+  preview: (
+    <div className={WEBHOOK_WIDE}>
+      <WebhookCard card={card} renderMarkdown={markdown ? docsMarkdown : undefined} />
+    </div>
+  )
+});
+const toastExample = (severity: ToastSeverity): ComponentExample => ({
+  title: severity[0].toUpperCase() + severity.slice(1),
+  code: `const toast = useToastManager();
+
+toast.add({ title: "Heads up", data: { severity: "${severity}" } });`,
+  preview: <ToastExample only={severity} />
+});
+const drawerExample = (side: DrawerSide): ComponentExample => ({
+  title: side[0].toUpperCase() + side.slice(1),
+  code: `<Drawer.Root side="${side}">...</Drawer.Root>`,
+  preview: <DrawerExample only={side} />
+});
+
+const interactiveExamples: Record<string, ComponentExample[]> = {
+  "emoji-picker": [
+    { title: "Standard emoji", code: "<EmojiPicker groups={standardEmojiGroups()} onSelect={pick} />", preview: <EmojiPicker groups={standardEmojiGroups()} onSelect={() => undefined} autoFocus={false} /> },
+    { title: "With server emoji", note: "Your own group goes ahead of the standard ones.", code: "<EmojiPicker groups={[serverGroup, ...standardEmojiGroups()]} onSelect={pick} />", preview: <EmojiPicker groups={emojiPickerGroups} onSelect={() => undefined} autoFocus={false} /> }
+  ],
+  "video-player": [
+    { title: "Click to load", code: `<VideoPlayer src="/clip.mp4" poster="/poster.jpg" fileName="clip.mp4" />`, preview: <VideoDemo src="/video-demo.mp4" poster="/video-demo-poster.jpg" /> },
+    { title: "Auto load", code: `<VideoPlayer src="/clip.mp4" fileName="clip.mp4" autoLoad />`, preview: <VideoDemo src="/video-demo.mp4" autoLoad /> },
+    { title: "Recovers from an error", note: "The first play fails, and onError hands back a working file.", code: `<VideoPlayer src={src} fileName="clip.mp4" onError={() => setSrc(freshUrl)} />`, preview: <VideoDemo src="/missing-video.mp4" recover /> },
+    { title: "Can't be played", code: `<VideoPlayer src="/missing.mp4" fileName="missing.mp4" autoLoad />`, preview: <VideoDemo src="/missing-video.mp4" autoLoad /> }
+  ],
+  "webhook-card": [
+    webhook("Every part", sampleCard, "<WebhookCard card={card} renderMarkdown={render} />"),
+    webhook("CI result", ciCard, "<WebhookCard card={ciCard} renderMarkdown={render} />"),
+    webhook("A push", pushCard, "<WebhookCard card={pushCard} renderMarkdown={render} />"),
+    webhook("A release", releaseCard, "<WebhookCard card={releaseCard} renderMarkdown={render} />"),
+    webhook("Title and description", { title: "Backup completed", description: "Nightly snapshot finished without errors." }, `<WebhookCard card={{ title: "Backup completed", description: "Nightly snapshot finished." }} />`, false),
+    webhook("A picture that failed", { title: "Weekly traffic", imageUrl: "/webhook-cards/missing.jpg" }, `<WebhookCard card={{ title: "Weekly traffic", imageUrl: "/missing.jpg" }} />`, false)
+  ],
+  toast: (["neutral", "info", "success", "warning", "danger"] as ToastSeverity[]).map(toastExample),
+  "context-menu": [
+    { title: "Everything", note: "Groups, a submenu with radio items, and separators. Right-click to open.", code: `<ContextMenu.Root>
+  <ContextMenu.Trigger>Right-click here</ContextMenu.Trigger>
+  <ContextMenu.Portal>
+    <ContextMenu.Positioner>
+      <ContextMenu.Popup>
+        <ContextMenu.Item>Reply</ContextMenu.Item>
+      </ContextMenu.Popup>
+    </ContextMenu.Positioner>
+  </ContextMenu.Portal>
+</ContextMenu.Root>`, preview: <ContextMenuExample /> }
+  ],
+  drawer: (["right", "left", "top", "bottom"] as DrawerSide[]).map(drawerExample),
+  thumb: [
+    { title: "Default", note: "Look at the right edge of this page.", code: `<Thumb tabClassName="md:hidden">
+  <a href="/features">Features</a>
+</Thumb>`, preview: <span className="text-sm text-gryt-muted">The tab is on the right edge of the page.</span> }
+  ]
+};
+
+function MemberCardOwls({ pattern = "none" }: { pattern?: string }) {
+  const { appearance } = useSiteTheme();
+  return (
+    <div className={CARD_GRID}>
+      {[0, 1, 2].map((slot) => (
+        <MemberCard
+          key={slot}
+          {...owlCard(demoUser(slot).name)}
+          status="online"
+          appearance={appearance}
+          profile={{ ...demoProfile(slot), cardStyle: { ...BUILTIN_CARD_STYLES[0].style, pattern } }}
+        >
+          {CARD_ACTIONS}
+        </MemberCard>
+      ))}
+    </div>
+  );
+}
+
+function MemberCardPatterns({ group }: { group: string }) {
+  const { appearance } = useSiteTheme();
+  const patterns = CARD_PATTERNS.filter((p) => p.group === group && p.id !== "icon" && p.id !== "emoji" && p.id !== "none").slice(0, 3);
+  return (
+    <div className={CARD_GRID}>
+      {patterns.map((pattern) => (
+        <MemberCard
+          key={pattern.id}
+          {...owlCard(pattern.name)}
+          status="online"
+          appearance={appearance}
+          profile={{
+            ...PLAIN_PROFILE,
+            cardStyle: { ...BUILTIN_CARD_STYLES[0].style, fill: "gradient", c1: "#2d2760", c2: "#5b2a86", angle: 135, pattern: pattern.id }
+          }}
+        >
+          {CARD_ACTIONS}
+        </MemberCard>
+      ))}
+    </div>
+  );
+}
+
+const STATUS_SLOTS: Record<string, number> = { online: 8, offline: 9, in_voice: 10, playing: 11 };
+
+function MemberCardStatus({ status }: { status: string }) {
+  const { appearance } = useSiteTheme();
+  const playing = status === "playing";
+  return (
+    <div className={CARD_GRID}>
+      <MemberCard
+        {...owlCard(demoUser(STATUS_SLOTS[status] ?? 8).name)}
+        status={playing ? "online" : status}
+        channelName={status === "in_voice" ? "Lounge" : undefined}
+        game={playing ? { type: "playing", name: "Counter-Strike 2", startedAt: Date.now() - 1_500_000 } : undefined}
+        appearance={appearance}
+        profile={{ ...demoProfile(STATUS_SLOTS[status] ?? 8), cardStyle: demoStyle(STATUS_SLOTS[status] ?? 8) }}
+      >
+        {CARD_ACTIONS}
+      </MemberCard>
     </div>
   );
 }
@@ -1576,10 +1979,10 @@ function MeterExample() {
   );
 }
 
-function ToastExample() {
+function ToastExample({ only }: { only?: ToastSeverity }) {
   return (
     <Toast.Provider>
-      <ToastTrigger />
+      <ToastTrigger only={only} />
       <Toast.Portal>
         <Toast.Viewport>
           <ToastList />
@@ -1630,12 +2033,12 @@ const TOAST_SEVERITIES: Array<{
   }
 ];
 
-function ToastTrigger() {
+function ToastTrigger({ only }: { only?: ToastSeverity }) {
   const toast = useToastManager();
 
   return (
     <div className="flex flex-wrap gap-2">
-      {TOAST_SEVERITIES.map((entry) => (
+      {TOAST_SEVERITIES.filter((entry) => !only || entry.severity === only).map((entry) => (
         <Button
           key={entry.severity}
           size="small"
@@ -1678,7 +2081,7 @@ const SIDES = ["top", "right", "bottom", "left"] as const;
 const DRAWER_SIDES: DrawerSide[] = ["left", "right", "top", "bottom"];
 const ALIGNMENTS = ["start", "center", "end"] as const;
 
-function DrawerExample() {
+function DrawerExample({ only }: { only?: DrawerSide }) {
   // One open state and one side, rather than four independent drawers: only
   // one can be open at a time anyway, and four Roots means four backdrops
   // stacked on top of each other the moment two are open at once.
@@ -1687,7 +2090,7 @@ function DrawerExample() {
   return (
     <>
       <ExampleSection title="Side">
-        {DRAWER_SIDES.map((entry) => (
+        {DRAWER_SIDES.filter((entry) => !only || entry === only).map((entry) => (
           <Button
             key={entry}
             size="small"

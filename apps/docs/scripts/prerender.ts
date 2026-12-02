@@ -19,7 +19,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { exampleDocs } from "../src/exampleMeta";
 import { docsRoutes } from "../src/routes";
 import { ogPages, type OgPage } from "./og-pages";
 import { fileNameFor, OG_HEIGHT, OG_WIDTH } from "./og-meta";
@@ -96,13 +95,6 @@ function stubFor(route: string): { title: string; description: string } {
     };
   }
 
-  if (route === "examples") {
-    return {
-      title: "Examples — Gryt UI",
-      description: "Whole screens from the Gryt client, built out of the library."
-    };
-  }
-
   if (route === "avatars/og") {
     return {
       title: "Owl preview — Gryt UI",
@@ -121,16 +113,6 @@ function stubFor(route: string): { title: string; description: string } {
     return {
       title: "Card preview — Gryt UI",
       description: "A shared card on its own, drawn for its link preview."
-    };
-  }
-
-  const full = /^examples\/(.+)\/full$/.exec(route);
-  const doc = full ? exampleDocs.find((entry) => entry.slug === full[1]) : undefined;
-
-  if (doc) {
-    return {
-      title: `${doc.name} — Gryt UI`,
-      description: doc.description
     };
   }
 

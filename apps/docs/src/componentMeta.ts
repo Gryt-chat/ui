@@ -70,10 +70,17 @@ export interface ComponentDoc {
     | "member-card-video"
     | "member-card-picture"
     | "member-card-avatar"
+    | "member-card-owls"
+    | "member-card-my-owl"
+    | "member-card-chips"
+    | "member-card-moderation"
+    | `member-card-style-${string}`
+    | `member-card-patterns-${string}`
+    | `member-card-status-${string}`
     | "thumb";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
-  examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
+  examples?: Array<{ title: string; note?: string; preview: ComponentDoc["preview"]; code: string }>;
 }
 
 export interface ComponentNavSection {
@@ -527,12 +534,161 @@ function Upload({ fileId }: { fileId: string }) {
   name="Kari"
   avatarSrc={avatarUrl}
   status="online"
-  profile={{ cardStyle, bio: "Mostly here for the voice channels.", pronouns: "she/her", statusLine: null }}
+  profile={{ cardStyle, bio: null, pronouns: null, statusLine: null }}
   owlHex="#7c5cff"
   appearance="dark"
   seedKey={member.id}
 />`,
     examples: [
+      {
+        title: "Owl colours",
+        note: "With no colours picked, the card takes them from the member's owl, so each person's banner matches their face.",
+        preview: "member-card-owls",
+        code: `const seed = avatarSeed("nora");
+
+<MemberCard
+  {...card}
+  avatarSrc={owlAvatarDataUri(seed)}
+  owlHex={owlAvatarColour(seed)}
+  worn={seed}
+/>`
+      },
+      {
+        title: "My owl pattern",
+        note: "The banner is drawn from the member's own owl.",
+        preview: "member-card-my-owl",
+        code: `<MemberCard
+  {...card}
+  worn={seed}
+  profile={{ ...profile, cardStyle: { ...DEFAULT_CARD_STYLE, pattern: "my-owl" } }}
+/>`
+      },
+      {
+        title: "Style: Owl",
+        note: "The default: their owl's colours, no pattern.",
+        preview: "member-card-style-owl",
+        code: `const style = BUILTIN_CARD_STYLES.find((s) => s.id === "owl");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: style.style }} />`
+      },
+      {
+        title: "Style: Harbour",
+        note: "Gradient with the contours pattern.",
+        preview: "member-card-style-harbour",
+        code: `const style = BUILTIN_CARD_STYLES.find((s) => s.id === "harbour");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: style.style }} />`
+      },
+      {
+        title: "Style: Signal",
+        note: "Solid colour, with dots over the whole card.",
+        preview: "member-card-style-signal",
+        code: `const style = BUILTIN_CARD_STYLES.find((s) => s.id === "signal");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: style.style }} />`
+      },
+      {
+        title: "Style: Night shift",
+        note: "Dark gradient with the weave pattern.",
+        preview: "member-card-style-night-shift",
+        code: `const style = BUILTIN_CARD_STYLES.find((s) => s.id === "night-shift");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: style.style }} />`
+      },
+      {
+        title: "Style: Ember",
+        note: "Warm gradient that fades into the card.",
+        preview: "member-card-style-ember",
+        code: `const style = BUILTIN_CARD_STYLES.find((s) => s.id === "ember");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: style.style }} />`
+      },
+      {
+        title: "Patterns: Classic",
+        preview: "member-card-patterns-Classic",
+        code: `const patterns = CARD_PATTERNS.filter((p) => p.group === "Classic");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: { ...style, pattern: patterns[0].id } }} />`
+      },
+      {
+        title: "Patterns: Gryt",
+        preview: "member-card-patterns-Gryt",
+        code: `const patterns = CARD_PATTERNS.filter((p) => p.group === "Gryt");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: { ...style, pattern: patterns[0].id } }} />`
+      },
+      {
+        title: "Patterns: Lines",
+        preview: "member-card-patterns-Lines",
+        code: `const patterns = CARD_PATTERNS.filter((p) => p.group === "Lines");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: { ...style, pattern: patterns[0].id } }} />`
+      },
+      {
+        title: "Patterns: Waves",
+        preview: "member-card-patterns-Waves",
+        code: `const patterns = CARD_PATTERNS.filter((p) => p.group === "Waves");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: { ...style, pattern: patterns[0].id } }} />`
+      },
+      {
+        title: "Patterns: Grids",
+        preview: "member-card-patterns-Grids",
+        code: `const patterns = CARD_PATTERNS.filter((p) => p.group === "Grids");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: { ...style, pattern: patterns[0].id } }} />`
+      },
+      {
+        title: "Patterns: Shapes",
+        preview: "member-card-patterns-Shapes",
+        code: `const patterns = CARD_PATTERNS.filter((p) => p.group === "Shapes");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: { ...style, pattern: patterns[0].id } }} />`
+      },
+      {
+        title: "Patterns: Decorative",
+        preview: "member-card-patterns-Decorative",
+        code: `const patterns = CARD_PATTERNS.filter((p) => p.group === "Decorative");
+
+<MemberCard {...card} profile={{ ...profile, cardStyle: { ...style, pattern: patterns[0].id } }} />`
+      },
+      {
+        title: "Status: Online",
+        preview: "member-card-status-online",
+        code: `<MemberCard {...card} status="online" />`
+      },
+      {
+        title: "Status: Offline",
+        preview: "member-card-status-offline",
+        code: `<MemberCard {...card} status="offline" />`
+      },
+      {
+        title: "Status: In voice",
+        preview: "member-card-status-in_voice",
+        code: `<MemberCard {...card} status="in_voice" channelName="Lounge" />`
+      },
+      {
+        title: "Status: Playing a game",
+        preview: "member-card-status-playing",
+        code: `<MemberCard {...card} status="online" game={{ type: "playing", name: "Counter-Strike 2", startedAt: Date.now() }} />`
+      },
+      {
+        title: "Role chips",
+        note: "Roles sit above whatever you pass as children.",
+        preview: "member-card-chips",
+        code: `<MemberCard {...card} chips={[{ id: "admin", name: "Admin" }]}>
+  {actions}
+</MemberCard>`
+      },
+      {
+        title: "Moderation",
+        note: "Children are yours, so the app adds this row for people who are allowed to use it.",
+        preview: "member-card-moderation",
+        code: `<MemberCard {...card}>
+  {actions}
+  {canModerate && <ModerationRow />}
+</MemberCard>`
+      },
       {
         title: "Compact",
         note: "One row of the same card, for a side panel. Children go at the end of the row, and statusText replaces the presence label.",

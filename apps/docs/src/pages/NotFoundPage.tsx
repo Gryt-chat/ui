@@ -17,8 +17,7 @@ export function NotFoundPage() {
       </p>
       <p>
         The component reference starts at{" "}
-        <Link to="/components/button">Button</Link>, the whole screens are under{" "}
-        <Link to="/examples">Examples</Link>, and{" "}
+        <Link to="/components/button">Button</Link>, and{" "}
         <Link to="/installation">Installation</Link> is one package and one
         stylesheet import.
       </p>

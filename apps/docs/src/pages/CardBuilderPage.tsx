@@ -69,11 +69,15 @@ export function CardBuilderPage() {
   const [avatarIsVideo, setAvatarIsVideo] = useState(false);
   const [bannerIsVideo, setBannerIsVideo] = useState(false);
   // Pictures and short videos, as Gryt takes them; a video plays muted on the card.
-  const pick = (set: (url: string | null) => void, setVideo: (video: boolean) => void) => (e: ChangeEvent<HTMLInputElement>) => {
+  const [avatarFile, setAvatarFile] = useState<string | null>(null);
+  const [bannerFile, setBannerFile] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const pick = (set: (url: string | null) => void, setVideo: (video: boolean) => void, setFile: (name: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !(file.type.startsWith("image/") || file.type.startsWith("video/"))) return;
     setVideo(file.type.startsWith("video/"));
+    setFile(file.name);
     set(URL.createObjectURL(file));
   };
   const avatarInput = useRef<HTMLInputElement>(null);
@@ -83,6 +87,22 @@ export function CardBuilderPage() {
   const seed = avatarSeed(name) ?? avatarSeed("Gryt") ?? "gryt";
   const owlHex = owlAvatarColour(seed);
   const avatar = useMemo(() => owlAvatarDataUri(seed), [seed]);
+
+  // The files stay in this browser, so this copies their names rather than the files.
+  const copyWithFiles = () => {
+    const code = encodeGrytCard(style);
+    const lines = [
+      `${window.location.origin}${window.location.pathname}${code ? `?${code}` : ""}`,
+      `Name: ${name}`,
+      `Avatar: ${ownAvatar ? avatarFile : "owl"}`,
+      `Banner: ${ownBanner ? bannerFile : "none"}`,
+      `Game: ${playing ? sampleGame(gameId).name : "none"}`
+    ];
+    void navigator.clipboard.writeText(lines.join("\n")).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
 
   const shareLink = (code: string) => {
     // The address bar moves with the button, so what gets pasted and what's on screen agree.
@@ -107,6 +127,7 @@ export function CardBuilderPage() {
         <aside className="flex min-w-0 overflow-hidden rounded-(--gryt-radius-lg) border border-gryt-border xl:sticky xl:top-20 xl:h-[min(40rem,calc(100dvh-6rem))]">
           <MemberCardEditor
             appearance={appearance}
+            avatarUrl={ownAvatar ?? avatar}
             bannerUrl={ownBanner}
             nickname={name}
             onChange={setStyle}
@@ -145,6 +166,9 @@ export function CardBuilderPage() {
             >
               Use in Gryt
             </Button>
+            <Button size="small" tone="neutral" onClick={copyWithFiles}>
+              {copied ? "Copied" : "Copy with file names"}
+            </Button>
             <Button size="small" tone="neutral" onClick={() => avatarInput.current?.click()}>
               {ownAvatar ? "Change avatar" : "Try your avatar"}
             </Button>
@@ -161,8 +185,8 @@ export function CardBuilderPage() {
                 Remove banner
               </Button>
             )}
-            <input ref={avatarInput} type="file" accept="image/*,video/mp4,video/webm" className="hidden" onChange={pick(setOwnAvatar, setAvatarIsVideo)} />
-            <input ref={bannerInput} type="file" accept="image/*,video/mp4,video/webm" className="hidden" onChange={pick(setOwnBanner, setBannerIsVideo)} />
+            <input ref={avatarInput} type="file" accept="image/*,video/mp4,video/webm" className="hidden" onChange={pick(setOwnAvatar, setAvatarIsVideo, setAvatarFile)} />
+            <input ref={bannerInput} type="file" accept="image/*,video/mp4,video/webm" className="hidden" onChange={pick(setOwnBanner, setBannerIsVideo, setBannerFile)} />
           </div>
           <span className="text-xs text-gryt-muted">Pictures and videos you pick stay in your browser. Nothing is uploaded.</span>
           <div style={{ width: 340, maxWidth: "100%" }}>

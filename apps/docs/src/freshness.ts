@@ -22,3 +22,10 @@ export function freshnessBadge(
   expires.setUTCMonth(expires.getUTCMonth() + 6);
   return now < expires ? entry.label : null;
 }
+
+/** Routes still tagged New, newest first. */
+export function newRoutes(now: Date = new Date()): string[] {
+  return Object.keys(entries)
+    .filter((route) => freshnessBadge(route, now) === "New")
+    .sort((a, b) => entries[b].date.localeCompare(entries[a].date));
+}
