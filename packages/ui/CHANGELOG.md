@@ -1,5 +1,11 @@
 # @gryt/ui
 
+## 0.55.1
+
+### Patch Changes
+
+- 1632fd4: Member card: a Whole card banner fills the card again, at a fixed size from the top, so a card that grows doesn't zoom it. Only its bottom fades into the card colour, and No fade leaves it bare.
+
 ## 0.55.0
 
 ### Minor Changes
