@@ -115,9 +115,9 @@ export function MemberCardView({
   children,
 }: MemberCardViewProps) {
   const whole = !!bannerUrl && !compact && profile.cardStyle.bannerSize === "card";
-  // Behind a whole-card picture only the card colour counts: fills, fades and patterns would fight the picture.
+  // Behind a whole-card picture only the card colour and No fade count: fills and patterns would fight the picture.
   const cardStyle = useMemo(
-    () => (whole ? { ...profile.cardStyle, colours: "card" as const, fade: "bottom" as const, pattern: "none", pLayer: undefined } : profile.cardStyle),
+    () => (whole ? { ...profile.cardStyle, colours: "card" as const, fade: profile.cardStyle.fade === "none" ? ("none" as const) : ("bottom" as const), pattern: "none", pLayer: undefined } : profile.cardStyle),
     [whole, profile.cardStyle],
   );
   const assets = usePatternAssets(cardStyle, { nickname: name, worn }, emojiGroups);

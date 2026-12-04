@@ -211,19 +211,22 @@ export function MemberCardEditor({ value: style, onChange, owlHex, nickname = ""
             ]}
           />
         </Group>
-        <Group title="Banner fade" description="Fade the bottom of the banner into the card, all of it, or not at all.">
-          <Select
-            value={style.fade}
-            onValueChange={(v) => change({ fade: v === "banner" || v === "none" ? v : "bottom" })}
-            options={[
-              { value: "bottom", label: "Bottom" },
-              { value: "banner", label: "Whole banner" },
-              { value: "none", label: "No fade" },
-            ]}
-          />
-        </Group>
         </>
       )}
+      <Group title="Banner fade" description={whole ? "Fade your picture into the card colour under the text, or show it as it is." : "Fade the bottom of the banner into the card, all of it, or not at all."}>
+        <Select
+          value={whole && style.fade === "banner" ? "bottom" : style.fade}
+          onValueChange={(v) => change({ fade: v === "banner" || v === "none" ? v : "bottom" })}
+          options={whole ? [
+            { value: "bottom", label: "Fade" },
+            { value: "none", label: "No fade" },
+          ] : [
+            { value: "bottom", label: "Bottom" },
+            { value: "banner", label: "Whole banner" },
+            { value: "none", label: "No fade" },
+          ]}
+        />
+      </Group>
       <Group title="Banner height" description="Tall shows more of your picture or pattern. Whole card puts your picture behind everything. With neither, the banner is short anyway.">
         <Select
           value={style.bannerSize ?? "tall"}
