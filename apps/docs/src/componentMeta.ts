@@ -43,6 +43,8 @@ export interface ComponentDoc {
     | "message-bubble"
     | "composer"
     | "conversation-item"
+    | "member-item"
+    | "channel-item"
     | "context-menu"
     | "popover"
     | "toast"
@@ -50,6 +52,8 @@ export interface ComponentDoc {
     | "toggle"
     | "toggle-group"
     | "meter"
+    | "list-group"
+    | "steps"
     | "alert-dialog"
     | "autocomplete"
     | "checkbox-group"
@@ -123,6 +127,7 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "Chip", slug: "chip" },
       { name: "Tooltip", slug: "tooltip" },
       { name: "Divider", slug: "divider" },
+      { name: "ListGroup", slug: "list-group" },
       { name: "VideoPlayer", slug: "video-player" },
       { name: "WebhookCard", slug: "webhook-card" },
       { name: "MemberCard", slug: "member-card" }
@@ -135,6 +140,7 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "Toast", slug: "toast" },
       { name: "Progress", slug: "progress" },
       { name: "Meter", slug: "meter" },
+      { name: "Steps", slug: "steps" },
       { name: "Spinner", slug: "spinner" },
       { name: "Skeleton", slug: "skeleton" }
     ]
@@ -171,7 +177,9 @@ export const componentNavSections: ComponentNavSection[] = [
     items: [
       { name: "MessageBubble", slug: "message-bubble" },
       { name: "Composer", slug: "composer" },
-      { name: "ConversationItem", slug: "conversation-item" }
+      { name: "ConversationItem", slug: "conversation-item" },
+      { name: "MemberItem", slug: "member-item" },
+      { name: "ChannelItem", slug: "channel-item" }
     ]
   }
 ];
@@ -845,12 +853,17 @@ function VerticalTabsExample() {
   {
     slug: "composer",
     name: "Composer",
-    description: "Autosizing chat input with a built-in submit action.",
+    description: "The message box: a round +, a pill field with an emoji button, and send once there's text. Enter sends.",
     importName: "Composer",
     preview: "composer",
     code: `import { Composer } from "@gryt/ui";
 
-<Composer submitLabel="Send" />`
+<Composer
+  placeholder="Message #general"
+  onAdd={openAttachMenu}
+  onEmoji={openEmojiPicker}
+  onSubmit={send}
+/>`
   },
   {
     slug: "conversation-item",
@@ -862,6 +875,29 @@ function VerticalTabsExample() {
     code: `import { ConversationItem } from "@gryt/ui";
 
 <ConversationItem title="Gryt UI" subtitle="Component system" active />`
+  },
+  {
+    slug: "member-item",
+    name: "MemberItem",
+    description:
+      "One person in the member list: role colour, a status line when they're in voice or away, and their card behind the row on hover.",
+    importName: "MemberItem",
+    preview: "member-item",
+    code: `import { Avatar, avatarSeed, MemberItem } from "@gryt/ui";
+
+<MemberItem name="Wren" avatar={<Avatar size="small" seed={avatarSeed("Wren")} />} status="In Voice" statusColor="var(--gryt-accent-9)" />`
+  },
+  {
+    slug: "channel-item",
+    name: "ChannelItem",
+    description:
+      "One channel in the sidebar: its icon, the accent pill on the one you're reading, bold when something's waiting, and a lock on a voice channel you can't join.",
+    importName: "ChannelItem",
+    preview: "channel-item",
+    code: `import { ChannelItem } from "@gryt/ui";
+
+<ChannelItem kind="text" name="general" selected />
+<ChannelItem kind="voice" name="Game night" unread />`
   },
   {
     slug: "toggle",
@@ -904,6 +940,31 @@ function LayoutPicker() {
     </ToggleGroup>
   );
 }`
+  },
+  {
+    slug: "list-group",
+    name: "ListGroup",
+    description:
+      "Rows in a rounded group, each with an icon tile, a title, its value and a control at the end. Settings and account pages are built from these.",
+    importName: "ListGroup",
+    preview: "list-group",
+    code: `import { Button, ListGroup, ListRow } from "@gryt/ui";
+
+<ListGroup>
+  <ListRow icon={<Globe />} title="Server address" description="lancrew.gryt.host" trailing={<Button tone="neutral">Rename</Button>} />
+  <ListRow href="/domain" icon={<Link />} title="Custom domain" trailing={<CaretRight />} />
+</ListGroup>`
+  },
+  {
+    slug: "steps",
+    name: "Steps",
+    description:
+      "Small bars for step two of four in a checkout or setup flow. Read out as \"Step 2 of 4\".",
+    importName: "Steps",
+    preview: "steps",
+    code: `import { Steps } from "@gryt/ui";
+
+<Steps current={2} total={4} />`
   },
   {
     slug: "meter",

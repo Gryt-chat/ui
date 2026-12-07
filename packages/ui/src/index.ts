@@ -90,10 +90,28 @@ export { Button } from "./components/Button/Button";
 export type { ButtonProps } from "./components/Button/Button";
 export { IconButton } from "./components/IconButton/IconButton";
 export type { IconButtonProps } from "./components/IconButton/IconButton";
+export {
+  BAR_BUTTON_STYLE,
+  BAR_SOLO_CLASS,
+  CallControlButton,
+  LEAVE_CLASS,
+  SPLIT_BUTTON_CLASS,
+  SplitArrow,
+  SplitControl
+} from "./components/CallControls/CallControls";
+export { controlState } from "./components/CallControls/controlState";
+export type { CallControlButtonProps, CallControlState } from "./components/CallControls/CallControls";
+export { EmojiText } from "./components/EmojiText/EmojiText";
+export type { EmojiTextProps } from "./components/EmojiText/EmojiText";
+export { MessageHoverToolbar } from "./components/MessageHoverToolbar/MessageHoverToolbar";
 export { Surface } from "./components/Surface/Surface";
 export type { SurfaceProps } from "./components/Surface/Surface";
 export { MessageBubble } from "./components/MessageBubble/MessageBubble";
 export type { MessageBubbleProps } from "./components/MessageBubble/MessageBubble";
+export { MessageGroup } from "./components/MessageGroup/MessageGroup";
+export type { MessageGroupProps } from "./components/MessageGroup/MessageGroup";
+export { AddReactionButton, ReactionPill } from "./components/ReactionPill/ReactionPill";
+export type { ReactionPillProps } from "./components/ReactionPill/ReactionPill";
 export { TextField } from "./components/TextField/TextField";
 export type { TextFieldProps } from "./components/TextField/TextField";
 export { EmojiPicker } from "./components/EmojiPicker/EmojiPicker";
@@ -108,6 +126,12 @@ export { Composer } from "./components/Composer/Composer";
 export type { ComposerProps } from "./components/Composer/Composer";
 export { ConversationItem } from "./components/ConversationItem/ConversationItem";
 export type { ConversationItemProps } from "./components/ConversationItem/ConversationItem";
+export { PresenceDot } from "./components/PresenceDot/PresenceDot";
+export type { PresenceStatus } from "./components/PresenceDot/PresenceDot";
+export { MemberItem } from "./components/MemberItem/MemberItem";
+export type { MemberItemCardKind, MemberItemProps } from "./components/MemberItem/MemberItem";
+export { ChannelGlyph, ChannelItem } from "./components/ChannelItem/ChannelItem";
+export type { ChannelItemProps, ChannelKind } from "./components/ChannelItem/ChannelItem";
 export { Avatar } from "./components/Avatar/Avatar";
 export type { AvatarProps } from "./components/Avatar/Avatar";
 // The seed rule, re-exported rather than left to be looked up: Avatar's `seed` wants a
@@ -241,8 +265,16 @@ export { forgetLook, readWardrobe, rememberLook } from "./components/OwlDesigner
 export type { WardrobeEntry } from "./components/OwlDesigner/owlWardrobe";
 export { Toggle, ToggleGroup } from "./components/Toggle/Toggle";
 export type { ToggleGroupProps, ToggleProps } from "./components/Toggle/Toggle";
+export { MediaCropper } from "./components/MediaCropper/MediaCropper";
+export type { MediaCropResult, MediaCropperProps } from "./components/MediaCropper/MediaCropper";
+export { initialBox, isAnimated, moveBox, renderCrop, resizeBox, scaleBox } from "./components/MediaCropper/cropBox";
+export type { CropBox, CropCorner } from "./components/MediaCropper/cropBox";
 export { Meter } from "./components/Meter/Meter";
 export type { MeterProps, MeterTone } from "./components/Meter/Meter";
+export { ListGroup, ListRow } from "./components/ListGroup/ListGroup";
+export type { ListGroupProps, ListRowLinkProps, ListRowProps, ListRowTone } from "./components/ListGroup/ListGroup";
+export { Steps } from "./components/Steps/Steps";
+export type { StepsProps } from "./components/Steps/Steps";
 export { AlertDialog } from "./components/AlertDialog/AlertDialog";
 export type { AlertDialogPopupProps } from "./components/AlertDialog/AlertDialog";
 export { Autocomplete } from "./components/Autocomplete/Autocomplete";

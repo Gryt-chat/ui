@@ -91,26 +91,122 @@
        rather than a panel, and the softness is the whole look of a chat log —
        moving it to the panel corner makes the log read as a stack of cards. */
     .gryt-message-bubble {
-        max-width: min(42rem, 85%);
-        @apply rounded-(--gryt-radius-xl) px-4 py-3 text-sm leading-6;
+        position: relative;
+        width: fit-content;
+        max-width: min(680px, 85%);
+        padding: 10px;
+        border-radius: calc(var(--gryt-radius-md) + 10px);
+        color: var(--gryt-neutral-12);
+        line-height: 1.5;
+        transition: background 0.15s;
+    }
+    .gryt-message-bubble[data-from="assistant"] { background: var(--gryt-neutral-4); }
+    .gryt-message-bubble[data-from="assistant"]:hover,
+    .gryt-message-bubble[data-from="assistant"][data-highlighted] { background: var(--gryt-neutral-5); }
+    .gryt-message-bubble[data-from="user"] { background: var(--gryt-accent-4); }
+    .gryt-message-bubble[data-from="user"]:hover,
+    .gryt-message-bubble[data-from="user"][data-highlighted] { background: var(--gryt-accent-5); }
+    .gryt-message-bubble[data-from="system"] {
+        margin-inline: auto;
+        border: 1px dashed var(--gryt-neutral-6);
+        color: var(--gryt-neutral-11);
+    }
+    /* The 4px gap is the bar's own padding, so the pointer never crosses a gap to reach it. */
+    .gryt-message-bubble-toolbar {
+        position: absolute;
+        bottom: 100%;
+        right: 0;
+        z-index: 10;
+        padding-bottom: 4px;
     }
 
     /* The box you type into, so it takes the field corner rather than the
        panel one — it sits under a message list, not beside a card. */
+    /* The client's message box: a round + outside a pill field, emoji and send inside it. */
     .gryt-composer {
-        @apply flex items-end gap-3 rounded-(--gryt-radius-field) border border-gryt-border bg-gryt-surface p-3;
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
     }
-
+    .gryt-composer-disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    .gryt-composer-add {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid var(--gryt-neutral-6);
+        background: var(--gryt-neutral-3);
+        color: var(--gryt-neutral-11);
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+    .gryt-composer-add:hover { background: var(--gryt-neutral-4); color: var(--gryt-neutral-12); }
+    .gryt-composer-add[data-popup-open] { background: var(--gryt-accent-4); color: var(--gryt-accent-11); border-color: var(--gryt-accent-6); }
+    .gryt-composer-add:focus-visible { outline: 2px solid var(--gryt-accent-8); outline-offset: 2px; }
+    .gryt-composer-field {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: flex-end;
+        background: var(--gryt-neutral-2);
+        border: 1px solid var(--gryt-neutral-6);
+        border-radius: 22px;
+        transition: border-color 0.15s ease;
+    }
+    .gryt-composer-field:focus-within { border-color: var(--gryt-accent-8); }
+    .gryt-composer-field[data-unencrypted] { border-color: var(--gryt-danger-7); }
+    .gryt-composer-field[data-unencrypted]:focus-within { border-color: var(--gryt-danger-9); }
     .gryt-composer-textarea {
-        @apply min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 text-gryt-text outline-none placeholder:text-gryt-muted;
+        flex: 1;
+        min-width: 0;
+        min-height: calc(1.5em + 20px);
+        padding: 10px 6px 10px 18px;
+        resize: none;
+        border: none;
+        outline: none;
+        background: transparent;
+        font: inherit;
+        font-size: var(--chat-font-size, 16px);
+        line-height: 1.5;
+        color: var(--gryt-neutral-12);
+        box-sizing: border-box;
     }
-
-    /* Also left alone. The row is about 46px tall, so xl clamps to 23 and it
-       renders as a pill — which is what a conversation row is meant to be, and
-       is the one place the clamping works in the design's favour. */
-    .gryt-conversation-item {
-        @apply flex w-full items-center gap-3 rounded-(--gryt-radius-xl) px-3 py-2.5 text-left transition-colors;
+    .gryt-composer-textarea::placeholder { color: var(--gryt-neutral-10); }
+    .gryt-composer-emoji,
+    .gryt-composer-send {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 50%;
+        cursor: pointer;
     }
+    .gryt-composer-emoji {
+        margin: 4px 4px 4px 0;
+        background: none;
+        color: var(--gryt-neutral-9);
+        transition: color 0.15s ease, background 0.15s ease;
+    }
+    .gryt-composer-emoji:hover { color: var(--gryt-neutral-12); background: var(--gryt-neutral-4); }
+    .gryt-composer-send {
+        margin: 4px 4px 4px 2px;
+        background: var(--gryt-accent-9);
+        color: var(--color-gryt-on-accent);
+        transition: background 0.15s ease;
+    }
+    .gryt-composer-send:hover { background: var(--gryt-accent-10); }
+    .gryt-composer-emoji:disabled,
+    .gryt-composer-send:disabled { opacity: 0.4; cursor: not-allowed; }
 
     /* A control reacts to its label as if it were the control.
      *
@@ -159,5 +255,69 @@
     label:hover .gryt-radio:not([data-disabled]):not([data-checked]),
     label:hover .gryt-switch:not([data-disabled]):not([data-checked]) {
         @apply border-gryt-accent-light;
+    }
+
+    /* A member-list row. No fill at rest; the hovered or open row is drawn on that person's card. */
+    .gryt-member-item {
+        border-radius: var(--gryt-radius-xl);
+        padding: 8px 12px;
+        cursor: default;
+        transition: background 0.15s ease;
+    }
+    .gryt-member-item-clickable {
+        cursor: pointer;
+    }
+    .gryt-member-item-clickable:hover,
+    .gryt-member-item-clickable:focus-visible,
+    .gryt-member-item[data-card-open] {
+        background: var(--gryt-neutral-4);
+    }
+    .gryt-member-item-clickable:focus-visible {
+        outline: 2px solid var(--gryt-accent-8);
+        outline-offset: -2px;
+    }
+    .gryt-member-item-card {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        border-radius: 12px;
+    }
+    .gryt-member-item-card::before,
+    .gryt-member-item-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+    .gryt-member-item-card::before {
+        background-color: var(--owl);
+        background-image: var(--pat-img, linear-gradient(transparent, transparent)), var(--base, linear-gradient(var(--owl), var(--owl)));
+        background-size: var(--pat-size, auto), cover;
+        background-position: center;
+    }
+    .gryt-member-item-card[data-row-card="img"]::before { background-image: var(--img); background-size: cover; }
+    .gryt-member-item-card[data-row-card="fc"]::before { background-image: var(--fc-bg); }
+    .gryt-member-item-card[data-row-card="fc-cover"]::before {
+        background-image: var(--pat-img, linear-gradient(transparent, transparent)), var(--fc-bg);
+        background-size: var(--pat-size, auto), cover;
+    }
+    .gryt-member-item-card::after {
+        background: linear-gradient(90deg, rgb(14 15 20 / 0.62), rgb(14 15 20 / 0.12) 75%);
+    }
+    .gryt-member-item-card.gryt-member-item-clickable:hover,
+    .gryt-member-item-card.gryt-member-item-clickable:focus-visible,
+    .gryt-member-item-card[data-card-open] {
+        background: none;
+        color: #fff;
+    }
+    .gryt-member-item-card:is(.gryt-member-item-clickable:hover, .gryt-member-item-clickable:focus-visible, [data-card-open])::before,
+    .gryt-member-item-card:is(.gryt-member-item-clickable:hover, .gryt-member-item-clickable:focus-visible, [data-card-open])::after {
+        opacity: 1;
+    }
+    .gryt-member-item-card:is(.gryt-member-item-clickable:hover, .gryt-member-item-clickable:focus-visible, [data-card-open]) .gryt-member-item-text {
+        text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
     }
 }

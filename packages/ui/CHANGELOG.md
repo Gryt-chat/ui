@@ -1,5 +1,103 @@
 # @gryt/ui
 
+## 0.55.1
+
+### Patch Changes
+
+- 1632fd4: Member card: a Whole card banner fills the card again, at a fixed size from the top, so a card that grows doesn't zoom it. Only its bottom fades into the card colour, and No fade leaves it bare.
+
+## 0.55.0
+
+### Minor Changes
+
+- 7d6b5f8: MediaCropper: frame a picture, GIF or video in a square (with a circle for round pictures), with a live preview beside it. Stills come back cropped; GIFs and videos come back with the box to keep.
+
+## 0.54.0
+
+### Minor Changes
+
+- e7ceaf3: Adds 15 fill icons for the Gryt Cloud console to `@gryt/ui/icons`: Bank, Briefcase, Certificate, ClockCounterClockwise, Compass, CreditCard, Headset, HourglassMedium, LinkBreak, MapPin, Planet, ShieldStar, Siren, Trash, Truck.
+
+### Patch Changes
+
+- 9158628: The dark theme's hover surface is `#363c4a`, step 7 of the neutral ramp, instead of the slate `#334155`. It's just as visible on hovered buttons, menu rows and pressed toggles, and grey like the surfaces around it. The preset themes keep their own hover colours.
+- Updated dependencies [9158628]
+- Updated dependencies [de5af68]
+  - @gryt/theme@0.13.1
+  - @gryt/owl@0.8.1
+
+## 0.53.0
+
+### Minor Changes
+
+- 6c37f88: Add ListGroup and ListRow, rows in a rounded group with an icon tile, a title, a value and a trailing control, and Steps, small bars for "step 2 of 4".
+
+## 0.52.0
+
+### Minor Changes
+
+- 44154e6: Add `DiscordLogo`, Discord's own mark, to `@gryt/ui/icons` and `@gryt/ui-native`, so the site, the client and the phone draw the same one.
+- 8bbd6b9: Add Gryt's flat mark, face and wings: `GRYT_MARK` and `grytMarkSvg` in `@gryt/owl`, `GrytLogo` in `@gryt/ui/icons` and `@gryt/ui-native`. For linking to Gryt from other sites and apps, the way they use Discord's mark.
+
+### Patch Changes
+
+- Updated dependencies [8bbd6b9]
+  - @gryt/owl@0.8.0
+
+## 0.51.2
+
+### Patch Changes
+
+- e263794: Member card: a Whole card banner spans the card's width from the top at the same scale on every card, instead of covering whatever height the card has, and its fade ends in solid card colour. The Pattern tab stays open in Whole card mode, since the pattern still draws the member-list row.
+
+## 0.51.1
+
+### Patch Changes
+
+- d713f2f: Icons: sparkle, lightning and crosshair, at fill weight.
+
+## 0.51.0
+
+### Minor Changes
+
+- 4d8c789: Member card: a Whole card banner height, which puts the banner picture or video behind the whole card.
+
+## 0.50.1
+
+### Patch Changes
+
+- e8651ad: `VideoPlayer` keeps the poster, or the placeholder when there is none, in place until the video's first frame is decoded. Pressing play no longer blacks the player out or shrinks it while the file starts loading.
+
+## 0.50.0
+
+### Minor Changes
+
+- fdea5d6: Add `ChannelItem` and `ChannelGlyph`, the client's channel row: the icon for text, voice, forum and automated channels, the accent pill on the open one, bold when unread, a lock and dimming when you can't join, and the tint on the call you're in. Also at `@gryt/ui/channel-item`.
+- bb7f3bc: Add `MemberItem`, the client's member list row: role colour, a status line, an activity line, and the person's card drawn behind the row on hover. Also at `@gryt/ui/member-item`.
+
+## 0.49.0
+
+### Minor Changes
+
+- db07ca9: `MessageBubble` takes `highlighted`, which draws it as hovered without the pointer on it, for while its menu or emoji picker is open. The `.gryt-message-bubble` class reads it as `data-highlighted`.
+
+## 0.48.0
+
+### Minor Changes
+
+- dec5081: `Composer` draws the client's message box: a round + (with `onAdd`), a pill field with an emoji button (with `onEmoji`), and a round send button once there's text. Enter sends, Shift+Enter starts a new line. `unencrypted` turns the field's edge red. `submitLabel` is now the send button's accessible name.
+- 92317ca: `ConversationItem` now draws the client's direct-message row: a larger avatar with an optional presence dot, the time and a pin beside the title, the last message under it, and an unread count. New optional props: `meta`, `note`, `unread`, `pinned`, `hidden`, `presence`. `title` and `subtitle` take any node. `PresenceDot` is exported on its own too.
+- a1a7d31: `EmojiText` (turns `:shortcode:` into emoji, with a server's own emoji passed in as `customEmojis`) and the message hover toolbar from the client, as `@gryt/ui/emoji-text`, `@gryt/ui/message-hover-toolbar` and from the root.
+- 32a56e6: `MessageBubble` draws the client's bubbles: neutral for others, the accent for you, a step lighter on hover, and a `toolbar` slot that floats over its top edge. New `MessageGroup` puts a face, name and time over a person's bubbles, with your own on the right and no face.
+- 2810abb: `ReactionPill` (one reaction under a message: the emoji, the count, who in the tooltip, tinted when it's yours) and `AddReactionButton` (the + after them), from the client.
+
+## 0.47.0
+
+### Minor Changes
+
+- 3880238: The call bar's buttons from the client: `CallControlButton`, `SplitControl`, `SplitArrow`, `controlState` and their classes, as `@gryt/ui/call-controls` and from the root.
+- 5adae10: The icon set the client draws, each icon fixed at the weight the app uses, is now `@gryt/ui/icons`.
+
 ## 0.46.0
 
 ### Minor Changes

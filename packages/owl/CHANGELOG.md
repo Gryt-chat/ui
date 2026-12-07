@@ -1,5 +1,17 @@
 # @gryt/owl
 
+## 0.8.1
+
+### Patch Changes
+
+- de5af68: The flat mark's wing folds no longer shave a spike off each shoulder. `GRYT_MARK.wings` now holds only the inner fold of each wing, run out past the body's edge, so the cut separates the wing cleanly. `grytMarkSvg` and `GrytLogo` in `@gryt/ui` both pick it up.
+
+## 0.8.0
+
+### Minor Changes
+
+- 8bbd6b9: Add Gryt's flat mark, face and wings: `GRYT_MARK` and `grytMarkSvg` in `@gryt/owl`, `GrytLogo` in `@gryt/ui/icons` and `@gryt/ui-native`. For linking to Gryt from other sites and apps, the way they use Discord's mark.
+
 ## 0.7.0
 
 ### Minor Changes

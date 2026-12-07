@@ -26,6 +26,7 @@ import {
   Chip,
   Composer,
   ContextMenu,
+  ChannelItem,
   ConversationItem,
   Dialog,
   Divider,
@@ -34,8 +35,12 @@ import {
   IconButton,
   Menu,
   MemberCard,
+  MemberItem,
   MessageBubble,
+  ListGroup,
+  ListRow,
   Meter,
+  Steps,
   Popover,
   Progress,
   Radio,
@@ -60,7 +65,7 @@ import {
   useToastManager
 } from "@gryt/ui";
 import { avatarSeed, owlAvatarDataUri } from "@gryt/owl";
-import { Bell, DotsThree, PaperPlaneTilt } from "@phosphor-icons/react";
+import { Bell, CaretRight, DotsThree, Globe, LinkSimple, PaperPlaneTilt, Warning } from "@phosphor-icons/react";
 import type {
   BadgePlacement,
   DrawerSide,
@@ -743,7 +748,7 @@ export function ComponentPreview({
         </div>
       );
     case "composer":
-      return <Composer submitLabel="Send" />;
+      return <Composer placeholder="Message #general" onAdd={() => {}} onEmoji={() => {}} />;
     case "conversation-item":
       return (
         <Surface className="max-w-sm space-y-1 p-3" elevated>
@@ -757,6 +762,24 @@ export function ComponentPreview({
             subtitle="Code-theme palette"
           />
           <ConversationItem title="Publishing" subtitle="npm package" />
+        </Surface>
+      );
+    case "member-item":
+      return (
+        <Surface className="grid w-full max-w-[260px] gap-0 p-2">
+          <MemberItem name="Wren" nameColor="var(--gryt-accent-11)" avatar={<Avatar size="small" seed={avatarSeed("Wren")} alt="" />} status="In Voice" statusColor="var(--gryt-accent-9)" />
+          <MemberItem name="Pepper" avatar={<Avatar size="small" seed={avatarSeed("Pepper")} alt="" />} activity="Playing co-op" />
+          <MemberItem name="Basil" offline avatar={<Avatar size="small" seed={avatarSeed("Basil")} alt="" />} />
+        </Surface>
+      );
+    case "channel-item":
+      return (
+        <Surface className="grid w-full max-w-[240px] gap-0.5 p-2">
+          <ChannelItem kind="text" name="general" selected />
+          <ChannelItem kind="text" name="clips" unread />
+          <ChannelItem kind="forum" name="suggestions" />
+          <ChannelItem kind="voice" name="Game night" inCall />
+          <ChannelItem kind="voice" name="Staff" locked />
         </Surface>
       );
     case "toggle":
@@ -804,6 +827,21 @@ export function ComponentPreview({
       );
     case "meter":
       return <MeterExample />;
+    case "list-group":
+      return (
+        <ListGroup className="w-full max-w-md">
+          <ListRow icon={<Globe weight="fill" />} title="Server address" description="lancrew.gryt.host" trailing={<Button tone="neutral" size="small">Rename</Button>} />
+          <ListRow href="#" icon={<LinkSimple weight="fill" />} title="Custom domain" trailing={<CaretRight className="text-gryt-muted" />} />
+          <ListRow icon={<Warning weight="fill" />} iconTone="danger" title="Cancel subscription" />
+        </ListGroup>
+      );
+    case "steps":
+      return (
+        <div className="grid gap-4">
+          <Steps current={1} total={4} />
+          <Steps current={3} total={4} />
+        </div>
+      );
     case "context-menu":
       return <ContextMenuExample />;
     case "popover":
