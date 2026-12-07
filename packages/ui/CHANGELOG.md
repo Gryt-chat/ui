@@ -1,5 +1,12 @@
 # @gryt/ui
 
+## 0.55.2
+
+### Patch Changes
+
+- Updated dependencies [47fe36d]
+  - @gryt/owl@0.9.0
+
 ## 0.55.1
 
 ### Patch Changes

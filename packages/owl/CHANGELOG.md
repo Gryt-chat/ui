@@ -1,5 +1,11 @@
 # @gryt/owl
 
+## 0.9.0
+
+### Minor Changes
+
+- 47fe36d: `alive` option: the owl blinks and looks around, and `"greet"` smiles and waves once. Plain CSS inside the SVG, so an `<img>` plays it.
+
 ## 0.8.1
 
 ### Patch Changes
