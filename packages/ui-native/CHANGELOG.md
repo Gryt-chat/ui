@@ -1,5 +1,12 @@
 # @gryt/ui-native
 
+## 0.19.1
+
+### Patch Changes
+
+- Updated dependencies [47fe36d]
+  - @gryt/owl@0.9.0
+
 ## 0.19.0
 
 ### Minor Changes
