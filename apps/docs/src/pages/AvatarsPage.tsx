@@ -5,11 +5,14 @@ import {
   PALETTE_NAMES,
   PALETTE_SCHEMES,
   accessoriesIn,
+  OWL_ALIVE_BLEED,
+  avatarSeed,
   owlAvatarDataUri,
   resolveOwl,
   type AccessorySlot
 } from "@gryt/owl";
-import { useMemo } from "react";
+import { Button } from "@gryt/ui";
+import { useMemo, useState } from "react";
 import { CodeBlock } from "../components/CodeBlock";
 import { SharedOwlHeader } from "../components/SharedLook";
 
@@ -47,6 +50,57 @@ function only(slot: AccessorySlot, name: string) {
   for (const s of ACCESSORY_SLOTS) wearing[s] = null;
   wearing[slot] = name;
   return wearing;
+}
+
+const aliveCode = `const svg = owlAvatarSvg(seed, { alive: true }); // blinks, looks around
+const hi = owlAvatarSvg(seed, { alive: "greet" }); // smiles and waves once
+
+// The canvas reaches OWL_ALIVE_BLEED past the tile on each side, for the wing.
+<div style={{ width: size, height: size }}>
+  <img src={uri} width={size * (1 + 2 * OWL_ALIVE_BLEED)} style={{ margin: -size * OWL_ALIVE_BLEED }} />
+</div>`;
+
+const ALIVE_NAMES = ["Wren", "Hazel", "Basil", "Juniper", "Moss", "Pip"];
+const ALIVE_SIZE = 72;
+
+function AliveOwls() {
+  const [greet, setGreet] = useState(0);
+  const pad = ALIVE_SIZE * OWL_ALIVE_BLEED;
+  return (
+    <div className="not-prose flex flex-col items-start gap-4">
+      <ul className="m-0 flex list-none flex-wrap gap-6 p-0">
+        {ALIVE_NAMES.map((name) => (
+          <li
+            key={name}
+            className="flex flex-col items-center gap-2 text-sm text-gryt-muted"
+          >
+            <div style={{ width: ALIVE_SIZE, height: ALIVE_SIZE }}>
+              <img
+                key={greet}
+                alt={name}
+                src={owlAvatarDataUri(avatarSeed(name) ?? name, {
+                  size: ALIVE_SIZE,
+                  cornerRadius: 1,
+                  alive: greet ? "greet" : true
+                })}
+                style={{
+                  display: "block",
+                  maxWidth: "none",
+                  margin: -pad,
+                  width: ALIVE_SIZE + 2 * pad,
+                  height: ALIVE_SIZE + 2 * pad
+                }}
+              />
+            </div>
+            {name}
+          </li>
+        ))}
+      </ul>
+      <Button size="small" onClick={() => setGreet((n) => n + 1)}>
+        Say hi
+      </Button>
+    </div>
+  );
 }
 
 function Owl({
@@ -144,6 +198,24 @@ export function AvatarsPage() {
           </li>
         ))}
       </ul>
+
+      <h2>Alive</h2>
+      <p>
+        Pass <code>alive</code> and the owl blinks and looks around now and
+        then. Pass <code>"greet"</code> and it also smiles and waves once, which
+        is meant for when someone joins. It&rsquo;s CSS inside the SVG, so it
+        runs in a plain <code>img</code> with no script. Each seed gets its own
+        timing, so a list of them doesn&rsquo;t blink together, and{" "}
+        <code>prefers-reduced-motion</code> keeps them still.
+      </p>
+      <AliveOwls />
+      <p>
+        The wave reaches past the circle, so an alive owl&rsquo;s canvas is
+        bigger than its tile. Size the tile as usual and pull the image out by{" "}
+        <code>OWL_ALIVE_BLEED</code> on each side. Phones draw the still owl,
+        because React Native&rsquo;s SVG ignores the CSS.
+      </p>
+      <CodeBlock code={aliveCode} language="tsx" />
 
       <h2>Colour</h2>
       <p>
