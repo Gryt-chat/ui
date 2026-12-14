@@ -7,7 +7,10 @@ import type { HTMLAttributes, KeyboardEvent, ReactNode } from "react";
 
 import { cn } from "../utils/cn";
 import { fieldControl, focusRing, popupSurface } from "../utils/styles";
+import { UnicodeEmoji } from "../EmojiText/emojiImages";
 import { filterEmojiItems } from "./emojiSearch";
+
+const CELL = { display: "block", margin: 0 } as const;
 
 export interface EmojiPickerItem {
   id: string;
@@ -74,7 +77,7 @@ function EmojiCell({
         focusRing
       )}
     >
-      {item.emoji && <span aria-hidden>{item.emoji}</span>}
+      {item.emoji && <span aria-hidden><UnicodeEmoji emoji={item.emoji} size={28} style={CELL} /></span>}
       {!item.emoji && item.imageUrl && (
         <img
           src={item.imageUrl}
@@ -401,7 +404,8 @@ export const EmojiPicker = forwardRef<HTMLDivElement, EmojiPickerProps>(
           {pointed ? (
             <>
               <span aria-hidden className="inline-flex w-9 justify-center text-[2rem] leading-none">
-                {pointed.emoji ?? (pointed.imageUrl ? <img src={pointed.imageUrl} alt="" className="h-8 w-8 object-contain" /> : null)}
+                {pointed.emoji && <UnicodeEmoji emoji={pointed.emoji} size={32} style={CELL} />}
+                {!pointed.emoji && pointed.imageUrl && <img src={pointed.imageUrl} alt="" className="h-8 w-8 object-contain" />}
               </span>
               <span className="truncate text-[15px] font-bold text-gryt-text">:{pointed.name}:</span>
             </>
