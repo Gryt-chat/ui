@@ -1,5 +1,11 @@
 # @gryt/ui
 
+## 0.57.0
+
+### Minor Changes
+
+- 9f42af0: `EmojiImagesProvider` lets an app draw Unicode emoji from its own pictures. `EmojiText`, reaction pills and the emoji picker use it, and fall back to the system font for any emoji it has no picture for.
+
 ## 0.56.0
 
 ### Minor Changes
