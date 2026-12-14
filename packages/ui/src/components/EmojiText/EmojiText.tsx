@@ -3,6 +3,8 @@
 import { Tooltip } from "../Tooltip/Tooltip";
 import { nameToEmoji } from "gemoji";
 import { memo } from "react";
+import { UnicodeEmoji } from "./emojiImages";
+import { withUnicodeEmoji } from "./emojiRun";
 
 export interface EmojiTextProps {
   text: string;
@@ -26,14 +28,14 @@ export const EmojiText = memo(({ text, emojiSize, disableTooltip, customEmojis }
     const emojiId = `:${code}:`;
 
     if (start > lastIndex) {
-      parts.push(text.slice(lastIndex, start));
+      parts.push(...withUnicodeEmoji(text.slice(lastIndex, start), emojiSize, `t${lastIndex}`));
     }
 
     const unicode = nameToEmoji[code];
     if (unicode) {
       const span = (
         <span key={`emoji-${start}`} style={{ cursor: "inherit" }}>
-          {unicode}
+          <UnicodeEmoji emoji={unicode} size={emojiSize} />
         </span>
       );
       parts.push(
@@ -82,7 +84,7 @@ export const EmojiText = memo(({ text, emojiSize, disableTooltip, customEmojis }
   }
 
   if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
+    parts.push(...withUnicodeEmoji(text.slice(lastIndex), emojiSize, `t${lastIndex}`));
   }
 
   return <>{parts}</>;
