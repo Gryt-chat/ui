@@ -1,5 +1,11 @@
 # @gryt/ui
 
+## 0.56.0
+
+### Minor Changes
+
+- 1b68263: `gameIconUrl` and the member card load game icons from the reader's Gryt server: pass `serverBase` to `MemberCard`. Without it the card draws the empty icon slot instead of loading from jsdelivr.
+
 ## 0.55.2
 
 ### Patch Changes
