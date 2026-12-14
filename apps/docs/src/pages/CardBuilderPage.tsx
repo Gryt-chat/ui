@@ -173,6 +173,7 @@ export function CardBuilderPage() {
               bannerUrl={ownBanner}
               bannerType={ownBanner && bannerIsVideo ? "video" : "image"}
               game={playing ? sampleGame(gameId) : null}
+              serverBase="https://community.gryt.chat"
               name={name || "Gryt"}
               owlHex={owlHex}
               profile={{ cardStyle: style, bio: "Mostly on after nine.", pronouns: null, statusLine: "Around tonight for co-op." }}

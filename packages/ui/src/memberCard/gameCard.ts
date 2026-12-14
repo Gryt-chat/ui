@@ -33,10 +33,10 @@ export function partyText(party: RichActivity["party"]): string | null {
   return party.max ? `${party.size} of ${party.max}` : `${party.size} in party`;
 }
 
-/** Mirrored icons, never Discord's CDN. Null with no id, so nothing is drawn. */
-export function gameIconUrl(appId: string | undefined): string | null {
-  if (!appId || !/^\d{1,32}$/.test(appId)) return null;
-  return `https://cdn.jsdelivr.net/gh/Gryt-chat/rich-presence@main/icons/${appId}.avif`;
+/** The mirrored icon, served by the reader's own Gryt server (`serverBase`) so no CDN sees who looked. Null with no id. */
+export function gameIconUrl(serverBase: string | null | undefined, appId: string | undefined): string | null {
+  if (!serverBase || !appId || !/^\d{1,32}$/.test(appId)) return null;
+  return `${serverBase}/api/link-preview/game-icon/${appId}`;
 }
 
 /**

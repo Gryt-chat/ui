@@ -53,6 +53,8 @@ export interface MemberCardViewProps {
   avatarType?: "image" | "video";
   avatarPoster?: string | null;
   game?: RichActivity | null;
+  /** The HTTP base of the server the card is shown on, which serves the game icon. */
+  serverBase?: string;
   chips?: CardChip[];
   appearance: "light" | "dark";
   /** Seeds a scatter pattern, so everybody sees the same one: the member's id. */
@@ -104,6 +106,7 @@ export function MemberCardView({
   avatarType = "image",
   avatarPoster = null,
   game,
+  serverBase,
   chips = [],
   appearance,
   seedKey,
@@ -197,7 +200,7 @@ export function MemberCardView({
         </div>
       </div>
 
-      {playing && game && <GameBand card={game} />}
+      {playing && game && <GameBand card={game} serverBase={serverBase} />}
       {!(playing && game) && line && (
         <section className="gmc-band plain">
           <span className="gmc-band-verb">Status</span>
@@ -229,7 +232,7 @@ export function MemberCardView({
 }
 
 /** A game's Rich Presence, as the band between the banner and the rest of the card. */
-function GameBand({ card }: { card: RichActivity }) {
+function GameBand({ card, serverBase }: { card: RichActivity; serverBase?: string }) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -261,7 +264,7 @@ function GameBand({ card }: { card: RichActivity }) {
           {card.details && <span>{card.details}</span>}
           {card.state && <span className="gmc-mut">{card.state}</span>}
         </div>
-        <GameIconSlot appId={card.appId} />
+        <GameIconSlot url={gameIconUrl(serverBase, card.appId)} />
       </div>
       {party && (
         <div className="gmc-party">
@@ -284,9 +287,8 @@ function GameBand({ card }: { card: RichActivity }) {
 }
 
 /** The mirrored icon, drawn over the empty slot so the pad shows until it loads, or if it never does. */
-function GameIconSlot({ appId }: { appId?: string }) {
+function GameIconSlot({ url }: { url: string | null }) {
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
-  const url = gameIconUrl(appId);
   const size = { "--g": "56px" } as CSSProperties;
   const loaded = !!url && state === "loaded";
   return (
