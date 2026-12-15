@@ -1,5 +1,11 @@
 # @gryt/ui
 
+## 0.57.1
+
+### Patch Changes
+
+- fefa5a2: Emoji text treats England, Scotland and Wales flags as one emoji, so an emoji pack can draw them.
+
 ## 0.57.0
 
 ### Minor Changes
