@@ -7,13 +7,13 @@ import { EmojiText } from "./EmojiText";
 const resolve = (e: string) => (e === "🇳🇴" ? null : `pack:${e}`);
 
 describe("EmojiText with an emoji pack", () => {
-  it("draws typed, shortcode, toned and joined emoji from the pack and leaves the rest as text", () => {
+  it("draws typed, shortcode, toned, joined and tag-flag emoji from the pack and leaves the rest as text", () => {
     const { container } = render(
       <EmojiImagesProvider resolve={resolve}>
-        <EmojiText text="hi 😊 :wave: 👋🏽 🧑‍💻 🇳🇴 #1" disableTooltip />
+        <EmojiText text="hi 😊 :wave: 👋🏽 🧑‍💻 🇳🇴 🏴󠁧󠁢󠁳󠁣󠁴󠁿 #1" disableTooltip />
       </EmojiImagesProvider>,
     );
-    expect([...container.querySelectorAll("img")].map((i) => i.getAttribute("src"))).toEqual(["pack:😊", "pack:👋", "pack:👋🏽", "pack:🧑‍💻"]);
+    expect([...container.querySelectorAll("img")].map((i) => i.getAttribute("src"))).toEqual(["pack:😊", "pack:👋", "pack:👋🏽", "pack:🧑‍💻", "pack:🏴󠁧󠁢󠁳󠁣󠁴󠁿"]);
     expect(container.textContent).toContain("🇳🇴");
     expect(container.textContent).toContain("#1");
   });

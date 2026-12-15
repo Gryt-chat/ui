@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 import { UnicodeEmoji } from "./emojiImages";
 
-/** Flags, keycaps and pictographs with their tone, joiner and variation marks. */
-export const EMOJI_RUN = /\p{RI}\p{RI}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?)*/gu;
+/** Flags (country and tag), keycaps and pictographs with their tone, joiner and variation marks. */
+export const EMOJI_RUN = /\p{RI}\p{RI}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{EMod}|[\u{E0020}-\u{E007E}]+\u{E007F})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?)*/gu;
 
 /** Text with each Unicode emoji in it drawn by {@link UnicodeEmoji}. */
 export function withUnicodeEmoji(text: string, size?: number | string, keyPrefix = ""): ReactNode[] {
