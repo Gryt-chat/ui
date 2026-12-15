@@ -2,6 +2,11 @@
   <img src="https://raw.githubusercontent.com/Gryt-chat/client/main/public/logo.svg" width="80" alt="Gryt logo" />
   <h1>Gryt UI</h1>
   <p>The component library behind <a href="https://github.com/Gryt-chat/gryt">Gryt</a>, in two packages that share one set of tokens.<br /><code>@gryt/ui</code> for the web, <code>@gryt/ui-native</code> for React Native.<br />Documented at <a href="https://ui.gryt.chat">ui.gryt.chat</a>.</p>
+  <p>
+    <a href="https://www.npmjs.com/package/@gryt/ui"><img src="https://img.shields.io/npm/v/@gryt/ui?style=flat-square&label=npm&color=968FF8&cacheSeconds=3600" alt="npm" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-968FF8?style=flat-square" alt="License: MIT" /></a>
+    <a href="https://docs.gryt.chat"><img src="https://img.shields.io/badge/docs-docs.gryt.chat-968FF8?style=flat-square" alt="Docs" /></a>
+  </p>
 </div>
 
 <br />
