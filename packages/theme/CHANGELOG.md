@@ -1,5 +1,12 @@
 # @gryt/theme
 
+## 0.14.0
+
+### Minor Changes
+
+- d694ce7: New preset: Cupertino, with Apple's system grays and blue in both halves, the system font and Apple-like corners. On the web and phone it has no glass.
+- dd97152: A theme keeps the desktop's `glass`, `look` and `sizes` when it goes through the link, the JSON or `createGrytTheme`. Before, they were dropped.
+
 ## 0.13.1
 
 ### Patch Changes
