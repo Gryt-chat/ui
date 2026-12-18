@@ -48,6 +48,49 @@ export const GRYT_FONT_KEYS = ["body", "display", "mono"] as const;
  * what shape, one curve. Not per-tier durations — the tiers are already in proportion.
  */
 export const GRYT_MOTION_CURVES = ["spring", "smooth", "linear"] as const;
+export const GRYT_LOOKS = ["cupertino"] as const;
+export const GRYT_GLASS_SURFACES = ["backdrop", "dialog"] as const;
+export const GRYT_GLASS_FIELDS = ["blur", "opacity", "refraction", "edge", "rim", "dispersion"] as const;
+const GLASS_MAX = [32, 1, 64, 64, 1, 0.3];
+/** Points and fill strengths, each with its maximum. A look reads only the ones it draws. */
+export const GRYT_SIZE_MAX = {
+  row: 64,
+  rowRadius: 32,
+  selection: 1,
+  selectionLight: 1,
+  switchWidth: 96,
+  switchHeight: 48,
+  knobWidth: 96,
+  knobHeight: 48
+} as const;
+
+export type GrytLook = (typeof GRYT_LOOKS)[number];
+export type GrytGlassSurface = (typeof GRYT_GLASS_SURFACES)[number];
+export type GrytGlass = Record<(typeof GRYT_GLASS_FIELDS)[number], number>;
+export type GrytSizeKey = keyof typeof GRYT_SIZE_MAX;
+export type GrytSizes = Partial<Record<GrytSizeKey, number>>;
+
+/** Blur and opacity, then any of the rest; out of range is null, the rest default to 0. */
+export function grytGlass(values: readonly number[]): GrytGlass | null {
+  if (values.length < 2 || values.length > GLASS_MAX.length) return null;
+  const out = {} as GrytGlass;
+  for (const [i, field] of GRYT_GLASS_FIELDS.entries()) {
+    const v = values[i] ?? 0;
+    const max = GLASS_MAX[i] ?? 0;
+    if (!Number.isFinite(v) || v < 0 || v > max) return null;
+    out[field] = max <= 1 ? Math.round(v * 100) / 100 : Math.round(v);
+  }
+  return out;
+}
+
+export function grytSize(key: string, v: number): number | null {
+  if (!Object.hasOwn(GRYT_SIZE_MAX, key)) return null;
+  const max: number = GRYT_SIZE_MAX[key as GrytSizeKey];
+  if (!Number.isFinite(v) || v < 0 || v > max) return null;
+  return max <= 1 ? Math.round(v * 100) / 100 : Math.round(v * 2) / 2;
+}
+
+const kebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 export type GrytHueKey = (typeof GRYT_HUE_KEYS)[number];
 export type GrytNeutralKey = (typeof GRYT_NEUTRAL_KEYS)[number];
@@ -145,6 +188,10 @@ export interface GrytTheme {
   fonts?: GrytFonts | null;
   /** Null for the library's own motion, same reasoning as `fonts`. */
   motion?: GrytMotion | null;
+  /** Desktop-only rendering; carried so a theme passing through here keeps them. */
+  glass?: Partial<Record<GrytGlassSurface, GrytGlass>>;
+  look?: GrytLook | null;
+  sizes?: GrytSizes;
 }
 
 /** Long enough for a name, short enough not to be a payload. */
@@ -223,7 +270,10 @@ export function cloneGrytTheme(theme: GrytTheme): GrytTheme {
               ? ([...theme.motion.curve] as GrytBezier)
               : theme.motion.curve
           }
-        })
+        }),
+    ...(theme.glass == null ? {} : { glass: { ...theme.glass } }),
+    ...(theme.look == null ? {} : { look: theme.look }),
+    ...(theme.sizes == null ? {} : { sizes: { ...theme.sizes } })
   };
 }
 
@@ -252,7 +302,10 @@ export function grytThemeToOptions(
     // Fonts do not vary by appearance — a theme that changed typeface when
     // somebody flipped to light would be two themes. Nor does motion.
     ...(theme.fonts == null ? {} : { fonts: { ...theme.fonts } }),
-    ...(theme.motion == null ? {} : { motion: theme.motion })
+    ...(theme.motion == null ? {} : { motion: theme.motion }),
+    ...(theme.glass == null ? {} : { glass: theme.glass }),
+    ...(theme.look == null ? {} : { look: theme.look }),
+    ...(theme.sizes == null ? {} : { sizes: theme.sizes })
   };
 }
 
@@ -350,6 +403,18 @@ export function encodeGrytTheme(
           : theme.motion.curve
       );
     }
+  }
+  for (const surface of GRYT_GLASS_SURFACES) {
+    const g = theme.glass?.[surface];
+    if (g === undefined) continue;
+    const values = GRYT_GLASS_FIELDS.map((f) => g[f]);
+    let used = values.length;
+    while (used > 2 && values[used - 1] === 0) used--;
+    params.set(`g-${surface}`, values.slice(0, used).join(","));
+  }
+  if (theme.look != null) params.set("look", theme.look);
+  for (const [key, v] of Object.entries(theme.sizes ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
+    params.set(`s-${kebab(key)}`, String(v));
   }
   // Only what differs, same as the colours. A theme that set no fonts is a
   // link with nothing about fonts in it, which is most of them.
@@ -459,6 +524,28 @@ function decodeParams(params: URLSearchParams): DecodedGrytTheme | null {
     }
   }
 
+  const look = params.get("look");
+  if ((GRYT_LOOKS as readonly (string | null)[]).includes(look)) {
+    theme.look = look as GrytLook;
+    present = true;
+  }
+  for (const surface of GRYT_GLASS_SURFACES) {
+    const raw = params.get(`g-${surface}`);
+    const g = raw === null ? null : grytGlass(raw.split(",").map(Number));
+    if (g !== null) {
+      theme.glass = { ...theme.glass, [surface]: g };
+      present = true;
+    }
+  }
+  for (const key of Object.keys(GRYT_SIZE_MAX)) {
+    const raw = params.get(`s-${kebab(key)}`);
+    const v = raw === null ? null : grytSize(key, Number(raw));
+    if (v !== null) {
+      theme.sizes = { ...theme.sizes, [key]: v };
+      present = true;
+    }
+  }
+
   /* A stack that does not look like a font stack is dropped rather than escaped, and the
      role falls back to the library's. One suspicious value costs that value. */
   for (const key of GRYT_FONT_KEYS) {
@@ -548,6 +635,33 @@ function decodeJson(text: string): DecodedGrytTheme | null {
       if (typeof raw !== "string" || !isFontStack(raw)) continue;
       theme.fonts = { ...(theme.fonts ?? grytFonts), [key]: raw.trim() };
       present = true;
+    }
+  }
+
+  if ((GRYT_LOOKS as readonly unknown[]).includes(source.look)) {
+    theme.look = source.look as GrytLook;
+    present = true;
+  }
+  if (typeof source.glass === "object" && source.glass !== null) {
+    for (const [surface, raw] of Object.entries(source.glass as Record<string, unknown>)) {
+      if (!(GRYT_GLASS_SURFACES as readonly string[]).includes(surface)) continue;
+      if (typeof raw !== "object" || raw === null) continue;
+      const pane = raw as Record<string, unknown>;
+      if (pane.blur === undefined || pane.opacity === undefined) continue;
+      const g = grytGlass(GRYT_GLASS_FIELDS.map((f) => Number(pane[f] ?? 0)));
+      if (g !== null) {
+        theme.glass = { ...theme.glass, [surface]: g };
+        present = true;
+      }
+    }
+  }
+  if (typeof source.sizes === "object" && source.sizes !== null) {
+    for (const [key, raw] of Object.entries(source.sizes as Record<string, unknown>)) {
+      const v = typeof raw === "number" ? grytSize(key, raw) : null;
+      if (v !== null) {
+        theme.sizes = { ...theme.sizes, [key]: v };
+        present = true;
+      }
     }
   }
 

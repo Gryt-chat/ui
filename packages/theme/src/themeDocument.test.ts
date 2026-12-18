@@ -7,6 +7,7 @@ import {
   grytTheme,
   grytThemeToOptions
 } from "./theme";
+import type { GrytTheme } from "./theme";
 
 /**
  * The link is a format two apps read: the generator writes one, the client imports it.
@@ -139,5 +140,40 @@ describe("a theme's name", () => {
     expect(grytThemeToOptions(named, "dark")).toEqual(
       grytThemeToOptions(grytTheme, "dark")
     );
+  });
+});
+
+describe("glass, look and sizes", () => {
+  const desk: GrytTheme = {
+    ...cloneGrytTheme(grytTheme),
+    look: "cupertino",
+    glass: { dialog: { blur: 24, opacity: 0.5, refraction: 10, edge: 18, rim: 0.6, dispersion: 0.25 }, backdrop: { blur: 18, opacity: 0.35, refraction: 0, edge: 0, rim: 0, dispersion: 0 } },
+    sizes: { row: 32, rowRadius: 8, selection: 0.14 }
+  };
+
+  it("survive a link and the JSON, in the desktop's link format", () => {
+    const link = encodeGrytTheme(desk).toString();
+    expect(link).toBe("g-backdrop=18%2C0.35&g-dialog=24%2C0.5%2C10%2C18%2C0.6%2C0.25&look=cupertino&s-row=32&s-row-radius=8&s-selection=0.14");
+    for (const input of [`?${link}`, JSON.stringify(desk)]) {
+      const back = decodeGrytTheme(input)!.theme;
+      expect([back.look, back.glass, back.sizes]).toEqual([desk.look, desk.glass, desk.sizes]);
+    }
+  });
+
+  it("drop what is out of range or unknown", () => {
+    expect(decodeGrytTheme('{"glass":{"backdrop":{"blur":500,"opacity":0.5}}}')).toBeNull();
+    expect(decodeGrytTheme('{"glass":{"window":{"blur":10,"opacity":0.5}}}')).toBeNull();
+    expect(decodeGrytTheme('{"look":"aqua"}')).toBeNull();
+    expect(decodeGrytTheme('{"sizes":{"row":65,"width":3}}')).toBeNull();
+    expect(decodeGrytTheme("s-row=31.3")!.theme.sizes).toEqual({ row: 31.5 });
+  });
+
+  it("become the desktop's variables", () => {
+    const vars = createGrytTheme(grytThemeToOptions(desk, "dark")) as Record<string, string>;
+    expect(vars["--gryt-look"]).toBe("cupertino");
+    expect(vars["--gryt-size-row-radius"]).toBe("8");
+    expect(vars["--gryt-dialog-rim"]).toBe("0.6");
+    expect(vars["--gryt-backdrop-blur"]).toBe("18px");
+    expect(vars["--gryt-backdrop-edge"]).toBeUndefined();
   });
 });

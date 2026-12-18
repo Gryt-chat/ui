@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 /* Type-only, so the cycle with theme.ts is erased at compile time. This file needs the
    font stacks' shape, not their values. */
-import type { GrytFonts, GrytMotion } from "./theme";
+import type { GrytFonts, GrytGlass, GrytGlassSurface, GrytLook, GrytMotion, GrytSizes } from "./theme";
 /* Types only from ./theme. It imports grytTokens from here at module scope, so a value
    imported back is a cycle the loader resolves as undefined, and every test fails. */
 import { grytDurations, springSamples, springTightSamples } from "./motion";
@@ -114,6 +114,10 @@ export interface GrytThemeOptions {
    * stylesheet already declares, so nothing downstream needs to know.
    */
   motion?: GrytMotion;
+  /** Desktop-only. Emitted as variables so the two apps' outputs stay the same. */
+  glass?: Partial<Record<GrytGlassSurface, GrytGlass>>;
+  look?: GrytLook;
+  sizes?: GrytSizes;
 }
 
 /**
@@ -294,10 +298,24 @@ export function createGrytTheme(options: GrytThemeOptions = {}): GrytThemeVars {
     }
   }
 
+  const lookVars: Record<string, string> = {};
+  if (options.look !== undefined) lookVars["--gryt-look"] = options.look;
+  for (const [key, v] of Object.entries(options.sizes ?? {})) {
+    lookVars[`--gryt-size-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] = String(v);
+  }
+  for (const [surface, g] of Object.entries(options.glass ?? {})) {
+    Object.entries(g).forEach(([field, v], i) => {
+      if (i >= 2 && v === 0) return;
+      const bare = field === "opacity" || field === "rim" || field === "dispersion";
+      lookVars[`--gryt-${surface}-${field}`] = bare ? String(v) : `${v}px`;
+    });
+  }
+
   return {
     ...scaleVars,
     ...motionVars,
     ...fontVars,
+    ...lookVars,
     "--gryt-bg": color.bg,
     "--gryt-surface": color.surface,
     "--gryt-surface-raised": color.surfaceRaised,
