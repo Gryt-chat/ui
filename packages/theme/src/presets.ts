@@ -2079,6 +2079,67 @@ export const grytPresets: GrytThemePreset[] = [
       },
       radius: SQUARE
     }
+  },
+  {
+    /* The desktop app draws this one with glass. Here it's the colours, type and corners. */
+    id: "cupertino",
+    name: "Cupertino",
+    note: "Apple's system grays and blue.",
+    collection: "Brands",
+    source: "developer.apple.com/design, system colours. A likeness, not a published palette",
+    theme: {
+      name: "Cupertino",
+      hue: {
+        accent: "#0091ff",
+        accentLight: "#409cff",
+        secondary: "#64d2ff",
+        secondaryLight: "#a0e4ff",
+        success: "#30d158",
+        danger: "#ff4245",
+        dangerLight: "#ff6961",
+        warning: "#ffd60a",
+        onAccent: "#ffffff",
+        onSecondary: "#00202e",
+        onDanger: "#ffffff"
+      },
+      lightHue: {
+        accent: "#0088ff",
+        accentLight: "#0066cc",
+        secondary: "#32ade6",
+        secondaryLight: "#0071a4",
+        success: "#34c759",
+        danger: "#ff383c",
+        dangerLight: "#d70015",
+        warning: "#ff9500",
+        onAccent: "#ffffff",
+        onSecondary: "#ffffff",
+        onDanger: "#ffffff"
+      },
+      dark: {
+        bg: "#191919",
+        surface: "#191919",
+        surfaceRaised: "#232324",
+        surfaceHover: "#3a3a3c",
+        border: "#353535",
+        muted: "#8e8e93",
+        text: "#f5f5f7"
+      },
+      light: {
+        bg: "#ffffff",
+        surface: "#ffffff",
+        surfaceRaised: "#f9f9fb",
+        surfaceHover: "#e5e5ea",
+        border: "#e6e6e6",
+        muted: "#6e6e73",
+        text: "#1d1d1f"
+      },
+      radius: { sm: 6, md: 10, lg: 16, xl: 22, full: 999 },
+      fonts: {
+        body: "-apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+        display: "-apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+        mono: 'ui-monospace, "SF Mono", Menlo, monospace'
+      }
+    }
   }
 ];
 
