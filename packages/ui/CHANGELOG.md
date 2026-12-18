@@ -1,5 +1,13 @@
 # @gryt/ui
 
+## 0.57.2
+
+### Patch Changes
+
+- Updated dependencies [d694ce7]
+- Updated dependencies [dd97152]
+  - @gryt/theme@0.14.0
+
 ## 0.57.1
 
 ### Patch Changes
