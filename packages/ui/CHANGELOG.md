@@ -1,5 +1,16 @@
 # @gryt/ui
 
+## 0.58.0
+
+### Minor Changes
+
+- 4a66f73: Export the member card's `PatternPicker` and `PatternTuning`, so a DM theme can use the same pattern controls. `PatternPicker` takes `ids` to show only some patterns, and `PatternTuning` takes its own copy for the held note and the ink reset.
+
+### Patch Changes
+
+- Updated dependencies [4175832]
+  - @gryt/theme@0.14.1
+
 ## 0.57.2
 
 ### Patch Changes
