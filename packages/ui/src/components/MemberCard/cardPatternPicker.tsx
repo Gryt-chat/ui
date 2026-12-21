@@ -37,6 +37,8 @@ interface PickerProps {
   appearance: "light" | "dark";
   emojiGroups: readonly EmojiPickerGroup[];
   onPick: (over: Partial<CardStyle>) => void;
+  /** Only these pattern ids, for a place that can't draw them all. */
+  ids?: readonly string[];
 }
 
 function emojiLabel(picked: string | undefined): string {
@@ -141,7 +143,7 @@ const PatternTile = memo(function PatternTile({
  * Every pattern as a swatch in your card's own colours, under its heading. The tiles
  * load in one go the first time this opens; scatter swatches use the mark they strew.
  */
-export function PatternPicker({ style, owlHex, nickname, worn, seed, appearance, emojiGroups, onPick }: PickerProps) {
+export function PatternPicker({ style, owlHex, nickname, worn, seed, appearance, emojiGroups, onPick, ids }: PickerProps) {
   const [tiles, setTiles] = useState<Map<string, Tile> | null>(null);
   const icon = usePatternAssets({ ...style, pattern: "icon" }, { nickname, worn }).mark;
   const owl = usePatternAssets({ ...style, pattern: "my-owl" }, { nickname, worn }).mark;
@@ -173,17 +175,18 @@ export function PatternPicker({ style, owlHex, nickname, worn, seed, appearance,
     pickRef.current = onPick;
   });
   const choose = useCallback((id: string) => pickRef.current({ pattern: id }), []);
+  const shown = useMemo(() => (ids ? CARD_PATTERNS.filter((p) => ids.includes(p.id)) : CARD_PATTERNS), [ids]);
 
   return (
     <div className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded-(--gryt-radius-md) border border-gryt-border p-2.5">
       <p className="sticky top-0 z-10 -mx-2.5 -mt-2.5 m-0 border-b border-gryt-border bg-gryt-surface px-2.5 py-1.5 text-xs text-gryt-muted">
         Selected: <b className="text-gryt-text">{cardPattern(style.pattern).name}</b>
       </p>
-      {PATTERN_GROUPS.map((group) => (
+      {PATTERN_GROUPS.filter((group) => shown.some((p) => p.group === group)).map((group) => (
         <div key={group} className="flex flex-col gap-1.5">
           <span className="text-xs font-bold text-gryt-muted">{group}</span>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-1.5">
-            {CARD_PATTERNS.filter((p) => p.group === group).map((p) => (
+            {shown.filter((p) => p.group === group).map((p) => (
               <PatternTile
                 key={p.id}
                 id={p.id}
@@ -255,12 +258,17 @@ export function PatternTuning({
   effectiveAlpha,
   emojiGroups,
   onChange,
+  heldNote = (strength) => `Held at ${strength}% so the small text on your card stays readable.`,
+  ownInk = "Use the card\u2019s own",
 }: {
   style: CardStyle;
   effectiveInk: string;
   effectiveAlpha: number;
   emojiGroups: readonly EmojiPickerGroup[];
   onChange: (over: Partial<CardStyle>) => void;
+  /** Copy for a place other than the card. */
+  heldNote?: (strength: number) => string;
+  ownInk?: string;
 }) {
   const pattern = cardPattern(style.pattern);
   const [iconOpen, setIconOpen] = useState(false);
@@ -333,7 +341,7 @@ export function PatternTuning({
         unit="%"
         onChange={(v) => onChange({ pOpacity: v })}
       />
-      {limited && <span className="text-xs text-gryt-muted">Held at {strength}% so the small text on your card stays readable.</span>}
+      {limited && <span className="text-xs text-gryt-muted">{heldNote(strength)}</span>}
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="w-20 text-xs font-bold text-gryt-muted">Fade</span>
         <div className="min-w-40 flex-1">
@@ -357,7 +365,7 @@ export function PatternTuning({
         />
         {style.pInk && (
           <Button size="small" tone="neutral" onClick={() => onChange({ pInk: undefined })}>
-            Use the card&rsquo;s own
+            {ownInk}
           </Button>
         )}
         {pattern.kind === "scatter" && (
