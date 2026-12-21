@@ -7,6 +7,7 @@ export { CopyCardLink, MemberCardEditor } from "../components/MemberCard/MemberC
 export type { MemberCardEditorProps, MemberCardPane } from "../components/MemberCard/MemberCardEditor";
 export { MemberCardView as MemberCard } from "../components/MemberCard/MemberCardView";
 export type { CardChip, MemberCardStatus, MemberCardViewProps as MemberCardProps } from "../components/MemberCard/MemberCardView";
+export { PatternPicker, PatternTuning } from "../components/MemberCard/cardPatternPicker";
 export { DEFAULT_ICON, usePatternAssets } from "../components/MemberCard/patternAssets";
 export { analyseBanner, readBannerColours } from "../memberCard/bannerColours";
 export type { BannerColours } from "../memberCard/bannerColours";
