@@ -1,5 +1,11 @@
 # @gryt/theme
 
+## 0.14.1
+
+### Patch Changes
+
+- 4175832: A theme with a pure grey border keeps its generated neutral steps grey. They used to come out a faint brown, as in Cupertino and Signal.
+
 ## 0.14.0
 
 ### Minor Changes
