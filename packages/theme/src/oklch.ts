@@ -133,9 +133,11 @@ export function neutralScale(anchors: {
     10: anchors.muted,
     11: anchors.text
   };
-  const hue = hexToOklch(anchors.border).h;
+  // A pure grey border's hue is float noise (about 90°, yellow), so its steps stay grey.
+  const { h: hue, c: borderChroma } = hexToOklch(anchors.border);
+  const grey = borderChroma < 1e-4;
   return NEUTRAL_L.map(
-    (l, i) => fixed[i] ?? oklchToHex({ l, c: NEUTRAL_C[i], h: hue })
+    (l, i) => fixed[i] ?? oklchToHex({ l, c: grey ? 0 : NEUTRAL_C[i], h: hue })
   );
 }
 
@@ -199,9 +201,12 @@ export function neutralScaleLight(anchors: {
     10: anchors.muted,
     11: anchors.text
   };
-  const hue = hexToOklch(anchors.border).h;
+  // A pure grey border's hue is float noise (about 90°, yellow), so its steps stay grey.
+  const { h: hue, c: borderChroma } = hexToOklch(anchors.border);
+  const grey = borderChroma < 1e-4;
   return LIGHT_NEUTRAL_L.map(
-    (l, i) => fixed[i] ?? oklchToHex({ l, c: LIGHT_NEUTRAL_C[i], h: hue })
+    (l, i) =>
+      fixed[i] ?? oklchToHex({ l, c: grey ? 0 : LIGHT_NEUTRAL_C[i], h: hue })
   );
 }
 
