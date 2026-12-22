@@ -1,8 +1,10 @@
 "use client";
 
+import { nameToEmoji } from "gemoji";
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import { forwardRef } from "react";
 
+import { UnicodeEmoji } from "../EmojiText/emojiImages";
 import { EmojiText } from "../EmojiText/EmojiText";
 import { Tooltip } from "../Tooltip/Tooltip";
 
@@ -16,7 +18,10 @@ export interface ReactionPillProps extends Omit<ButtonHTMLAttributes<HTMLButtonE
   who?: ReactNode;
   /** Absent where you may not react: the count shows and nothing is pressable. */
   onToggle?: () => void;
+  /** A `:name:` that is neither standard nor in here draws a red cross. */
   customEmojis?: ReadonlyMap<string, string>;
+  /** False while the server's emoji list is still loading: the cross waits and the space stays blank. */
+  customEmojisLoaded?: boolean;
 }
 
 // Steps 3/4 fill and 7/8 or 5/6 edge, resting and hovered; accent for yours, neutral otherwise.
@@ -25,9 +30,11 @@ const edge = (mine: boolean, hover: boolean) => `var(--gryt-${mine ? "accent" : 
 
 /** One reaction under a message: the emoji and how many, with who in the tooltip. */
 export const ReactionPill = forwardRef<HTMLButtonElement, ReactionPillProps>(function ReactionPill(
-  { emoji, count, mine = false, who, onToggle, customEmojis, style, ...rest },
+  { emoji, count, mine = false, who, onToggle, customEmojis, customEmojisLoaded = true, style, ...rest },
   ref
 ) {
+  const code = /^:([a-zA-Z0-9_+-]+):$/.exec(emoji)?.[1];
+  const gone = code !== undefined && customEmojis !== undefined && !nameToEmoji[code] && !customEmojis.has(code);
   const paint = (e: MouseEvent<HTMLButtonElement>, hover: boolean) => {
     e.currentTarget.style.background = fill(mine, hover);
     e.currentTarget.style.borderColor = edge(mine, hover);
@@ -71,9 +78,15 @@ export const ReactionPill = forwardRef<HTMLButtonElement, ReactionPillProps>(fun
         {...rest}
       >
         {/* Line height normal: at 1 the emoji's box put its ink 3px above the pill's middle. */}
-        <span style={{ lineHeight: "normal" }}>
-          <EmojiText text={emoji} emojiSize={18} disableTooltip customEmojis={customEmojis} />
-        </span>
+        {gone ? (
+          <span aria-label={emoji} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 18, height: 18 }}>
+            {customEmojisLoaded && <UnicodeEmoji emoji={"\u274c"} size={14} />}
+          </span>
+        ) : (
+          <span style={{ lineHeight: "normal" }}>
+            <EmojiText text={emoji} emojiSize={18} disableTooltip customEmojis={customEmojis} />
+          </span>
+        )}
         <span style={{ fontWeight: 500, fontSize: 13 }}>{count}</span>
       </button>
     </Tooltip>
