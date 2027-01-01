@@ -7,13 +7,16 @@ import {
   formatValue,
   niceScale,
   OTHER_COLOR,
+  spreadLabels,
   textWidth,
   stepDecimals,
   ticks,
   wrapLabel
 } from "./chartScale";
+import { DumbbellChart } from "./DumbbellChart";
 import { LineChart } from "./LineChart";
 import { PieChart } from "./PieChart";
+import { SlopeChart } from "./SlopeChart";
 import { Sparkline } from "./Sparkline";
 import { StackedBarChart } from "./StackedBarChart";
 import { StatTile } from "./StatTile";
@@ -1731,5 +1734,241 @@ describe("StackedBarChart", () => {
     expect(rowsUsed.size).toBeGreaterThan(1);
     expect(screen.getByText("Text messages")).toBeInTheDocument();
     expect(screen.queryByText(/…/)).toBeNull();
+  });
+});
+
+describe("spreadLabels", () => {
+  it("keeps labels a gap apart and pushes them back inside the bottom", () => {
+    expect(spreadLabels([100, 100, 100], 0, 110, 20)).toEqual([70, 90, 110]);
+  });
+
+  it("closes the gap when there are too many to fit", () => {
+    const out = spreadLabels([5, 5, 5, 5, 5], 0, 40, 20);
+    expect(out).toEqual([0, 10, 20, 30, 40]);
+  });
+});
+
+describe("SlopeChart", () => {
+  const rows = [
+    { label: "Idle", before: 448, after: 56, highlight: true },
+    { label: "In a call", before: 610, after: 95 }
+  ];
+  const lines = (container: HTMLElement) =>
+    [...container.querySelectorAll("line")].filter((l) =>
+      l.getAttribute("stroke")
+    );
+
+  it("names both sides of every row", () => {
+    render(
+      <SlopeChart
+        title="Memory"
+        unit="MB"
+        labels={["Old", "New"]}
+        rows={rows}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Memory: Idle: Old 448 MB, New 56 MB; In a call: Old 610 MB, New 95 MB"
+    );
+    expect(screen.getByText("Old")).toHaveAttribute("text-anchor", "end");
+    expect(screen.getByText("New")).toHaveAttribute("text-anchor", "start");
+  });
+
+  it("draws each row from left to right, the highlight in the accent and thicker", () => {
+    const { container } = render(<SlopeChart title="t" rows={rows} />);
+    const [idle, call] = lines(container);
+    expect(idle.getAttribute("stroke")).toBe("var(--gryt-chart-accent)");
+    expect(call.getAttribute("stroke")).toBe("var(--gryt-chart-muted)");
+    expect(idle.getAttribute("stroke-width")).toBe("2.5");
+    expect(call.getAttribute("stroke-width")).toBe("1.5");
+    expect(Number(idle.getAttribute("y2"))).toBeGreaterThan(
+      Number(idle.getAttribute("y1"))
+    );
+    expect(container.querySelectorAll("circle > title")).toHaveLength(4);
+    expect(container.querySelector("circle > title")).toHaveTextContent(
+      "Idle, Before: 448"
+    );
+  });
+
+  it("puts every line in the accent when none is highlighted", () => {
+    const { container } = render(
+      <SlopeChart
+        title="t"
+        rows={rows.map(({ label, before, after }) => ({
+          label,
+          before,
+          after
+        }))}
+      />
+    );
+    expect(lines(container).map((l) => l.getAttribute("stroke"))).toEqual([
+      "var(--gryt-chart-accent)",
+      "var(--gryt-chart-accent)"
+    ]);
+  });
+
+  it("keeps labels apart when rows end at the same value", () => {
+    const { container } = render(
+      <SlopeChart
+        title="t"
+        rows={["a", "b", "c"].map((label) => ({
+          label,
+          before: 10,
+          after: 50
+        }))}
+      />
+    );
+    const right = [...container.querySelectorAll("text")]
+      .filter((t) => t.querySelector("tspan") && !t.getAttribute("text-anchor"))
+      .map((t) => Number(t.getAttribute("y")))
+      .sort((a, b) => a - b);
+    expect(right).toHaveLength(3);
+    expect(right[1] - right[0]).toBeGreaterThanOrEqual(20);
+    expect(right[2] - right[1]).toBeGreaterThanOrEqual(20);
+  });
+
+  it("writes the real value, leaves out rows that aren't finite, and renders on the server", () => {
+    render(
+      <SlopeChart
+        title="t"
+        rows={[
+          { label: "a", before: -3, after: 2 },
+          { label: "b", before: Number.NaN, after: 2 }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: Before \u22123, After 2"
+    );
+    expect(renderToString(<SlopeChart title="t" rows={rows} />)).toContain(
+      "<circle"
+    );
+  });
+});
+
+describe("DumbbellChart", () => {
+  const rows = [
+    { label: "Same city", before: 38, after: 14 },
+    { label: "Abroad", before: 70, after: 90 }
+  ];
+  const dots = (container: HTMLElement) => [
+    ...container.querySelectorAll("circle")
+  ];
+
+  it("names both values of every row and draws old in grey, new in the accent", () => {
+    const { container } = render(
+      <DumbbellChart
+        title="Latency"
+        unit="ms"
+        labels={["Old", "New"]}
+        rows={rows}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Latency: Same city: Old 38 ms, New 14 ms; Abroad: Old 70 ms, New 90 ms"
+    );
+    const [old, now] = dots(container);
+    expect(old).toHaveClass("fill-(--gryt-chart-muted)");
+    expect(now).toHaveClass("fill-(--gryt-chart-accent)");
+    expect(old.querySelector("title")).toHaveTextContent(
+      "Same city, Old: 38 ms"
+    );
+    expect(screen.getByText("Old")).toBeInTheDocument();
+  });
+
+  it("is columns by default, each new value written past its dot", () => {
+    const { container } = render(<DumbbellChart title="t" rows={rows} />);
+    const [oldCity, newCity, oldAbroad, newAbroad] = dots(container);
+    expect(oldCity.getAttribute("cx")).toBe(newCity.getAttribute("cx"));
+    expect(Number(newCity.getAttribute("cy"))).toBeGreaterThan(
+      Number(oldCity.getAttribute("cy"))
+    );
+    const value = (text: string) => screen.getByText(text);
+    expect(Number(value("14").getAttribute("y"))).toBeGreaterThan(
+      Number(newCity.getAttribute("cy"))
+    );
+    expect(Number(value("90").getAttribute("y"))).toBeLessThan(
+      Number(newAbroad.getAttribute("cy"))
+    );
+    expect(Number(value("70").getAttribute("y"))).toBeGreaterThan(
+      Number(oldAbroad.getAttribute("cy"))
+    );
+  });
+
+  it("moves a value beside its dot when there's no room under it", () => {
+    render(
+      <DumbbellChart
+        title="t"
+        rows={[{ label: "a", before: 0.2, after: 100 }]}
+      />
+    );
+    expect(screen.getByText("0.2")).toHaveAttribute("text-anchor", "start");
+    expect(screen.getByText("0.2")).toHaveAttribute(
+      "dominant-baseline",
+      "middle"
+    );
+  });
+
+  it("leaves a value near the axis to its title when the column is narrow too", () => {
+    atWidth(320);
+    render(
+      <DumbbellChart
+        title="t"
+        rows={Array.from({ length: 8 }, (_, i) => ({
+          label: `r${String(i)}`,
+          before: 0.2,
+          after: 100
+        }))}
+      />
+    );
+    expect(screen.queryByText("0.2")).toBeNull();
+    expect(
+      screen.getAllByText("100", { selector: "text.font-semibold" })
+    ).toHaveLength(8);
+  });
+
+  it("lays rows out sideways with values outside the two dots", () => {
+    const { container } = render(
+      <DumbbellChart title="t" orientation="horizontal" rows={rows} />
+    );
+    const [oldCity, newCity] = dots(container);
+    expect(oldCity.getAttribute("cy")).toBe(newCity.getAttribute("cy"));
+    expect(Number(oldCity.getAttribute("cx"))).toBeGreaterThan(
+      Number(newCity.getAttribute("cx"))
+    );
+    expect(screen.getByText("38")).toHaveAttribute("text-anchor", "start");
+    expect(screen.getByText("14")).toHaveAttribute("text-anchor", "end");
+    expect(screen.getByText("Same city")).toHaveAttribute("text-anchor", "end");
+  });
+
+  it("lifts a value over its dot when there's no room beside it", () => {
+    render(
+      <DumbbellChart
+        title="t"
+        orientation="horizontal"
+        rows={[{ label: "Patch", before: 92, after: 3 }]}
+      />
+    );
+    const three = screen.getByText("3");
+    expect(three).toHaveAttribute("text-anchor", "start");
+    expect(three).not.toHaveAttribute("dominant-baseline");
+  });
+
+  it("writes the real value, leaves out rows that aren't finite, and renders on the server", () => {
+    render(
+      <DumbbellChart
+        title="t"
+        rows={[
+          { label: "a", before: -3, after: 2 },
+          { label: "b", before: 1, after: Number.POSITIVE_INFINITY }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: Before \u22123, After 2"
+    );
+    expect(renderToString(<DumbbellChart title="t" rows={rows} />)).toContain(
+      "<circle"
+    );
   });
 });

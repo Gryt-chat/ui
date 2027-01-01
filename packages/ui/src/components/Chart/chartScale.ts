@@ -164,4 +164,28 @@ export function legendHeight(labels: string[], left: number, width: number) {
   return 24 + rows * LEGEND_ROW;
 }
 
+/** Moves label centres apart by at least `gap`, less when crowded, keeping them between top and bottom. */
+export function spreadLabels(
+  ys: number[],
+  top: number,
+  bottom: number,
+  gap: number
+): number[] {
+  const step =
+    ys.length > 1 ? Math.min(gap, (bottom - top) / (ys.length - 1)) : gap;
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+  const out = [...ys];
+  let last = -Infinity;
+  for (const { y, i } of order) {
+    out[i] = Math.max(y, last + step);
+    last = out[i];
+  }
+  const overflow = last - bottom;
+  if (overflow > 0)
+    order.forEach(({ i }, rank) => {
+      out[i] = Math.max(top + rank * step, out[i] - overflow);
+    });
+  return out;
+}
+
 export const PLACEHOLDER_TEXT = "Example data, not measured yet";

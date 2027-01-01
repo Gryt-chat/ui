@@ -283,12 +283,19 @@ export type {
 } from "./components/Chart/BarChart";
 export { PieChart } from "./components/Chart/PieChart";
 export type { PieChartProps, PieChartSlice } from "./components/Chart/PieChart";
+export { DumbbellChart } from "./components/Chart/DumbbellChart";
+export type {
+  DumbbellChartProps,
+  DumbbellChartRow
+} from "./components/Chart/DumbbellChart";
 export { LineChart } from "./components/Chart/LineChart";
 export type {
   LineChartProps,
   LineChartSeries,
   LineChartX
 } from "./components/Chart/LineChart";
+export { SlopeChart } from "./components/Chart/SlopeChart";
+export type { SlopeChartProps, SlopeChartRow } from "./components/Chart/SlopeChart";
 export { Sparkline } from "./components/Chart/Sparkline";
 export { StackedBarChart } from "./components/Chart/StackedBarChart";
 export type {

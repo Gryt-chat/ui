@@ -42,8 +42,10 @@ import {
   ListRow,
   Meter,
   PairedBarChart,
+  DumbbellChart,
   LineChart,
   PieChart,
+  SlopeChart,
   Sparkline,
   StackedBarChart,
   StatTile,
@@ -1076,6 +1078,70 @@ export function ComponentPreview({
               { label: "Voice call", values: [64, 0, 6] },
               { label: "Video call", values: [64, 1800, 20] },
               { label: "Screen share", values: [64, 4200, 30] }
+            ]}
+          />
+        </div>
+      );
+    case "slope-chart":
+      return (
+        <div className="w-full max-w-2xl">
+          <SlopeChart
+            placeholder
+            title="Memory, old app and new"
+            unit="MB"
+            labels={["Old app", "New app"]}
+            rows={[
+              { label: "Idle", before: 448, after: 56, highlight: true },
+              { label: "In a call", before: 610, after: 95 },
+              { label: "Sharing", before: 890, after: 180 }
+            ]}
+          />
+        </div>
+      );
+    case "slope-chart-all":
+      return (
+        <div className="w-full max-w-2xl">
+          <SlopeChart
+            title="Members online"
+            labels={["Monday", "Friday"]}
+            rows={[
+              { label: "General", before: 42, after: 61 },
+              { label: "Gaming", before: 18, after: 57 },
+              { label: "Music", before: 25, after: 22 },
+              { label: "Dev", before: 11, after: 9 }
+            ]}
+          />
+        </div>
+      );
+    case "dumbbell-chart":
+      return (
+        <div className="w-full max-w-2xl">
+          <DumbbellChart
+            placeholder
+            title="Voice latency"
+            unit="ms"
+            labels={["Old app", "New app"]}
+            rows={[
+              { label: "Same city", before: 38, after: 14 },
+              { label: "Same country", before: 52, after: 23 },
+              { label: "Across Europe", before: 71, after: 41 },
+              { label: "Transatlantic", before: 128, after: 96 }
+            ]}
+          />
+        </div>
+      );
+    case "dumbbell-chart-horizontal":
+      return (
+        <div className="w-full max-w-2xl">
+          <DumbbellChart
+            placeholder
+            orientation="horizontal"
+            title="Update download size"
+            unit="MB"
+            labels={["Old app", "New app"]}
+            rows={[
+              { label: "Full install", before: 92, after: 18 },
+              { label: "Patch release", before: 92, after: 3 }
             ]}
           />
         </div>
