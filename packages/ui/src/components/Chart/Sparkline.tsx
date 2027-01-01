@@ -87,7 +87,7 @@ export function Sparkline({
           rx={4}
           fill="none"
           strokeDasharray="3 3"
-          className="stroke-gryt-danger"
+          className="stroke-(--gryt-chart-placeholder)"
         />
       )}
       {area && points.length > 1 && (

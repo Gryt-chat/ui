@@ -66,7 +66,7 @@ export function ChartFrame({
               width={width - 2}
               height={STAMP - 12}
               rx={8}
-              className="fill-gryt-danger-3 stroke-gryt-danger"
+              className="fill-gryt-danger-3 stroke-(--gryt-chart-placeholder)"
               strokeDasharray="6 4"
             />
             <text

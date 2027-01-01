@@ -13,6 +13,7 @@ import {
   legendHeight,
   LIMIT,
   niceScale,
+  stepDecimals,
   textWidth,
   truncate,
   valueDigits,
@@ -66,8 +67,8 @@ function wholeShares(values: number[], total: number): number[] {
   return shares;
 }
 
-function stack(values: readonly number[], count: number, percent: boolean) {
-  const parts = Array.from({ length: count }, (_, i) => ({
+function partsOf(values: readonly number[], count: number) {
+  return Array.from({ length: count }, (_, i) => ({
     series: i,
     real: values[i],
     value: cleanValue(values[i])
@@ -75,12 +76,22 @@ function stack(values: readonly number[], count: number, percent: boolean) {
     (part): part is { series: number; real: number; value: number } =>
       part.value !== undefined
   );
-  const total = parts.reduce((sum, part) => sum + part.value, 0);
+}
+
+const totalOf = (parts: { value: number }[]) =>
+  parts.reduce((sum, part) => sum + part.value, 0);
+
+function stack(
+  parts: ReturnType<typeof partsOf>,
+  percent: boolean,
+  scaleBy: number
+) {
+  const total = totalOf(parts);
   const shares = wholeShares(
     parts.map((part) => part.value),
     total
   );
-  let drawBy = total > LIMIT ? LIMIT / total : 1;
+  let drawBy = scaleBy;
   if (percent) drawBy = total ? 100 / total : 0;
   const first = parts.findIndex((part) => part.value * drawBy > 0);
   let at = 0;
@@ -110,15 +121,29 @@ export function StackedBarChart({
 }: StackedBarChartProps) {
   const [frameRef, width] = useChartWidth();
   const value = { unit, format };
-  const rows = given
+  const found = given
     .map((row) => ({
       label: row.label,
-      ...stack(row.values, series.length, percent)
+      parts: partsOf(row.values, series.length)
     }))
     .filter((row) => row.parts.length > 0);
+  // One factor for every row, so rows past 1e300 stay comparable; the axis divides it back out.
+  const biggest = Math.max(0, ...found.map((row) => totalOf(row.parts)));
+  const drawBy = biggest > LIMIT ? LIMIT / biggest : 1;
+  const rows = found.map((row) => ({
+    label: row.label,
+    ...stack(row.parts, percent, drawBy)
+  }));
   const totals = niceScale(Math.max(0, ...rows.map((row) => row.drawn)));
   const scale = percent ? PERCENT : totals;
-  const axis = percent ? { unit: "%" } : value;
+  let axis: ChartValueFormat = value;
+  if (drawBy !== 1)
+    axis = {
+      unit,
+      format: (v: number) =>
+        formatValue(v / drawBy, { format }, stepDecimals(totals.step))
+    };
+  if (percent) axis = { unit: "%" };
   const digits = valueDigits(totals);
   const amount = (v: number) => formatValue(v, value, digits);
   const shareText = (part: Part) =>

@@ -89,7 +89,11 @@ export interface ComponentDoc {
     | "line-chart-dates"
     | "line-chart-series"
     | "stacked-bar-chart"
-    | "stacked-bar-chart-percent";
+    | "stacked-bar-chart-percent"
+    | "slope-chart"
+    | "slope-chart-all"
+    | "dumbbell-chart"
+    | "dumbbell-chart-horizontal";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -151,7 +155,9 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "StatTile", slug: "stat-tile" },
       { name: "Sparkline", slug: "sparkline" },
       { name: "LineChart", slug: "line-chart" },
-      { name: "StackedBarChart", slug: "stacked-bar-chart" }
+      { name: "StackedBarChart", slug: "stacked-bar-chart" },
+      { name: "SlopeChart", slug: "slope-chart" },
+      { name: "DumbbellChart", slug: "dumbbell-chart" }
     ]
   },
   {
@@ -1198,7 +1204,7 @@ function LayoutPicker() {
     examples: [
       {
         title: "Dates, a band and a fill",
-        note: "Dates on x are written as \"Jan 5\" unless you pass formatX. band shades a stretch of the axis.",
+        note: "Dates on x are written as \"Jan 5\" unless you pass formatX. band shades a stretch of the axis. Days made with new Date(y, m, d) are read in local time. Where summer time starts at midnight, like in Beirut, that day's midnight doesn't exist, so build days with Date.UTC or from date-only strings like \"2027-01-05\" instead.",
         preview: "line-chart-dates",
         code: `<LineChart
   area
@@ -1274,6 +1280,85 @@ function LayoutPicker() {
     { label: "Voice call", values: [64, 0, 6] },
     { label: "Video call", values: [64, 1800, 20] },
     { label: "Screen share", values: [64, 4200, 30] }
+  ]}
+/>`
+      }
+    ]
+  },
+  {
+    slug: "slope-chart",
+    name: "SlopeChart",
+    description:
+      "Each row as a line from its old value on the left to its new one on the right, named at both ends. Good for a handful of rows that all moved.",
+    importName: "SlopeChart",
+    preview: "slope-chart",
+    code: `import { SlopeChart } from "@gryt/ui";
+
+<SlopeChart
+  placeholder
+  title="Memory, old app and new"
+  unit="MB"
+  labels={["Old app", "New app"]}
+  rows={[
+    { label: "Idle", before: 448, after: 56, highlight: true },
+    { label: "In a call", before: 610, after: 95 },
+    { label: "Sharing", before: 890, after: 180 }
+  ]}
+/>`,
+    examples: [
+      {
+        title: "Nothing highlighted",
+        note: "With no row highlighted every line is in the accent. Labels that would overlap get pushed apart.",
+        preview: "slope-chart-all",
+        code: `<SlopeChart
+  placeholder
+  title="Members online"
+  labels={["Monday", "Friday"]}
+  rows={[
+    { label: "General", before: 42, after: 61 },
+    { label: "Gaming", before: 18, after: 57 },
+    { label: "Music", before: 25, after: 22 },
+    { label: "Dev", before: 11, after: 9 }
+  ]}
+/>`
+      }
+    ]
+  },
+  {
+    slug: "dumbbell-chart",
+    name: "DumbbellChart",
+    description:
+      "Where each row started and where it ended up, as two dots joined by a line. The old value is grey and the new one is in the accent.",
+    importName: "DumbbellChart",
+    preview: "dumbbell-chart",
+    code: `import { DumbbellChart } from "@gryt/ui";
+
+<DumbbellChart
+  placeholder
+  title="Voice latency"
+  unit="ms"
+  labels={["Old app", "New app"]}
+  rows={[
+    { label: "Voice", before: 38, after: 14 },
+    { label: "Video", before: 52, after: 23 },
+    { label: "Screen share", before: 71, after: 41 },
+    { label: "Shared browser", before: 128, after: 96 }
+  ]}
+/>`,
+    examples: [
+      {
+        title: "Sideways",
+        note: "orientation=\"horizontal\" puts the labels on the left, for long names or many rows.",
+        preview: "dumbbell-chart-horizontal",
+        code: `<DumbbellChart
+  placeholder
+  orientation="horizontal"
+  title="Update download size"
+  unit="MB"
+  labels={["Old app", "New app"]}
+  rows={[
+    { label: "Full install", before: 92, after: 18 },
+    { label: "Patch release", before: 92, after: 3 }
   ]}
 />`
       }

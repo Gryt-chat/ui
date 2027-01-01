@@ -8,6 +8,7 @@ import {
   cleanValue,
   formatValue,
   niceScale,
+  spreadLabels,
   textWidth,
   tickLabels,
   ticks,
@@ -96,24 +97,6 @@ function dayZone(days: Date[]): string | undefined {
   return days.length > 0 && days.every(atLocalMidnight) ? undefined : "UTC";
 }
 
-function spreadApart(ys: number[]): number[] {
-  const gap =
-    ys.length > 1 ? Math.min(GAP, (BOTTOM - TOP) / (ys.length - 1)) : GAP;
-  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
-  const out = [...ys];
-  let last = -Infinity;
-  for (const { y, i } of order) {
-    out[i] = Math.max(y, last + gap);
-    last = out[i];
-  }
-  const overflow = last - BOTTOM;
-  if (overflow > 0)
-    order.forEach(({ i }, rank) => {
-      out[i] = Math.max(TOP + rank * gap, out[i] - overflow);
-    });
-  return out;
-}
-
 /** Lines over a number or date axis, each named at its right end instead of in a legend. */
 export function LineChart({
   series: given,
@@ -189,8 +172,11 @@ export function LineChart({
     if (i === 0) return "start";
     return i === xTicks.length - 1 ? "end" : "middle";
   };
-  const endYs = spreadApart(
-    series.map((line) => y(line.points[line.points.length - 1].y))
+  const endYs = spreadLabels(
+    series.map((line) => y(line.points[line.points.length - 1].y)),
+    TOP,
+    BOTTOM,
+    GAP
   );
 
   const label = series
