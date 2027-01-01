@@ -11,6 +11,8 @@ import {
   wrapLabel
 } from "./chartScale";
 import { PieChart } from "./PieChart";
+import { Sparkline } from "./Sparkline";
+import { StatTile } from "./StatTile";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -334,6 +336,8 @@ describe("PairedBarChart", () => {
     );
     const shown = valueSpans(container).filter((span) => span.text);
     expect([0, 10]).toContain(shown.length);
+    for (let i = 1; i < shown.length; i++)
+      expect(shown[i].from).toBeGreaterThanOrEqual(shown[i - 1].to);
   });
 
   it("starts the legend where the plot starts", () => {
@@ -540,19 +544,28 @@ describe("PieChart", () => {
   });
 
   it("adds a slice named Other to the fold rather than writing it twice", () => {
-    render(
+    const { container } = render(
       <PieChart
         title="t"
         slices={[
-          { label: "Other", value: 1 },
-          { label: "a", value: 3 }
+          { label: "Other", value: 9 },
+          ...[10, 8, 7, 6, 5, 4, 3].map((value, i) => ({
+            label: `s${i}`,
+            value
+          }))
         ]}
       />
     );
     expect(screen.getAllByText("Other")).toHaveLength(1);
     expect(screen.getByRole("img")).toHaveAccessibleName(
-      "t: a 3, 75%; Other 1, 25%"
+      expect.stringMatching(/; s4 5, 10%; Other 16, 31%$/)
     );
+    const other = [...container.querySelectorAll("g > title")].find((t) =>
+      t.textContent?.startsWith("Other:")
+    );
+    expect(
+      other?.parentElement?.querySelector("path")?.getAttribute("fill")
+    ).toContain("neutral");
   });
 
   it("shrinks a long figure to fit the donut's hole", () => {
@@ -662,5 +675,235 @@ describe("chart scale and values", () => {
     expect(formatValue(0.5, { unit: "s", format: (v) => v.toFixed(2) })).toBe(
       "0.50 s"
     );
+  });
+});
+
+describe("StatTile", () => {
+  const tileName = () =>
+    screen.getByRole("group").querySelector(":scope > .sr-only");
+  const changeText = (container: HTMLElement) =>
+    container.querySelector(".text-sm.font-semibold")?.textContent;
+
+  it("works out the change from the old number and says which way is better", () => {
+    const { container } = render(
+      <StatTile
+        label="Memory when idle"
+        value={56}
+        unit="MB"
+        before={448}
+        better="lower"
+      />
+    );
+    expect(tileName()?.textContent).toBe(
+      "Memory when idle: 56 MB, \u221288% from 448 MB, better"
+    );
+    expect(screen.getByText("448 → 56 MB")).toBeInTheDocument();
+    expect(changeText(container)).toBe("\u221288%better");
+    expect(container.querySelector(".text-gryt-success-11")).not.toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("says worse in words as well as red, and stays grey without a direction", () => {
+    const { container, rerender } = render(
+      <StatTile label="CPU" value={12} unit="%" before={8} better="lower" />
+    );
+    expect(tileName()?.textContent).toBe("CPU: 12%, +50% from 8%, worse");
+    expect(container.querySelector(".text-gryt-danger-11")).toHaveTextContent(
+      "+50%worse"
+    );
+    rerender(<StatTile label="CPU" value={12} unit="%" before={8} />);
+    expect(tileName()?.textContent).toBe("CPU: 12%, +50% from 8%");
+    expect(
+      container.querySelector(".text-gryt-muted.font-semibold")
+    ).toHaveTextContent("+50%");
+  });
+
+  it("writes a percent unit against the number", () => {
+    const { container } = render(<StatTile label="CPU" value={12} unit="%" />);
+    expect(screen.getByText("12%")).toBeInTheDocument();
+    const spans = [...container.querySelectorAll("span")].map(
+      (s) => s.textContent
+    );
+    expect(spans).not.toContain("%");
+  });
+
+  it("writes no change as a grey 0% with no verdict", () => {
+    const { container } = render(
+      <StatTile label="t" value={5} before={5} better="lower" />
+    );
+    expect(changeText(container)).toBe("0%");
+    expect(
+      container.querySelector(".text-gryt-muted.font-semibold")
+    ).not.toBeNull();
+    expect(tileName()?.textContent).toBe("t: 5, 0% from 5");
+  });
+
+  it("measures the change against the size of a negative old number", () => {
+    render(<StatTile label="t" value={-5} before={-10} better="higher" />);
+    expect(tileName()?.textContent).toBe(
+      "t: \u22125, +50% from \u221210, better"
+    );
+  });
+
+  it("keeps a decimal on small changes and never rounds a real drop to 100%", () => {
+    const { rerender } = render(
+      <StatTile label="t" value={103.4} before={100} />
+    );
+    expect(tileName()?.textContent).toBe("t: 103.4, +3.4% from 100");
+    rerender(<StatTile label="t" value={0.2} before={1000} />);
+    expect(tileName()?.textContent).toBe("t: 0.2, \u221299% from 1,000");
+  });
+
+  it("gives no change from zero but still says the old number", () => {
+    const { container } = render(
+      <StatTile label="t" value={5} before={0} unit="MB" />
+    );
+    expect(tileName()?.textContent).toBe("t: 5 MB, from 0 MB");
+    expect(changeText(container)).toBeUndefined();
+    expect(screen.getByText("0 → 5 MB")).toBeInTheDocument();
+  });
+
+  it("takes a written delta instead, but not for a number that isn't finite", () => {
+    const { rerender } = render(
+      <StatTile label="t" value={0.8} unit="s" before={14} delta="17× faster" />
+    );
+    expect(tileName()?.textContent).toBe("t: 0.8 s, 17× faster from 14 s");
+    rerender(<StatTile label="t" value={Number.NaN} delta="17× faster" />);
+    expect(tileName()?.textContent).toBe("t: no data");
+    expect(screen.queryByText("17× faster")).toBeNull();
+  });
+
+  it("ignores an old number that isn't finite", () => {
+    render(<StatTile label="t" value={5} unit="MB" before={Number.NaN} />);
+    expect(tileName()?.textContent).toBe("t: 5 MB");
+    expect(screen.queryByText(/→/)).toBeNull();
+  });
+
+  it("shows a dash for a number that isn't finite", () => {
+    render(<StatTile label="t" value={Number.NaN} unit="MB" before={10} />);
+    expect(screen.getByText("–")).toBeInTheDocument();
+    expect(tileName()?.textContent).toBe("t: no data");
+  });
+
+  it("reads the whole tile from one hidden sentence, with the visible text hidden from readers", () => {
+    const { container } = render(
+      <StatTile label="t" value={5} before={10} placeholder trend={[1, 2]} />
+    );
+    const spans = [
+      ...container.querySelectorAll(".gryt-stat-tile > span:not(.sr-only)")
+    ];
+    expect(spans.length).toBeGreaterThan(2);
+    expect(
+      spans.every((span) => span.getAttribute("aria-hidden") === "true")
+    ).toBe(true);
+    expect(screen.getByRole("group")).not.toHaveAttribute("aria-label");
+    expect(
+      screen.getByText(/^Example data, not measured yet\. t: 5/)
+    ).toHaveClass("sr-only");
+    expect(screen.getByRole("img")).toBeInTheDocument();
+  });
+
+  it("marks example numbers with the same band as the charts, and its sparkline too", () => {
+    const { container } = render(
+      <StatTile label="t" value={1} placeholder trend={[1, 2]} />
+    );
+    expect(tileName()?.textContent).toBe(
+      "Example data, not measured yet. t: 1"
+    );
+    const band = container.querySelector(".border-dashed");
+    expect(band).toHaveTextContent("Example data, not measured yet");
+    expect(band).toHaveClass("bg-gryt-danger-3", "text-gryt-danger-11");
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Example data, not measured yet. t trend: 1, 2"
+    );
+  });
+
+  it("draws a trend under the figures, and none when no value is finite", () => {
+    const { container, rerender } = render(
+      <StatTile label="Latency" value={18} unit="ms" trend={[31, 24, 18]} />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Latency trend: 31 ms, 24 ms, 18 ms"
+    );
+    rerender(<StatTile label="Latency" value={18} trend={[Number.NaN]} />);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+});
+
+describe("Sparkline", () => {
+  it("reads out every value and leaves out ones that aren't finite", () => {
+    const { container } = render(
+      <Sparkline label="Memory" unit="MB" values={[61, Number.NaN, 58, 56]} />
+    );
+    const name = "Memory: 61 MB, 58 MB, 56 MB";
+    expect(screen.getByRole("img")).toHaveAccessibleName(name);
+    expect(container.querySelector("title")).toHaveTextContent(name);
+    const points = container.querySelector("polyline")?.getAttribute("points");
+    expect(points?.split(" ")).toHaveLength(3);
+    expect(container.querySelector("circle")).toHaveClass(
+      "fill-(--gryt-chart-accent)"
+    );
+  });
+
+  it("names values with enough digits to tell them apart", () => {
+    const { rerender } = render(
+      <Sparkline label="t" values={[0.01, 0.02, 0.03]} />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: 0.01, 0.02, 0.03");
+    rerender(<Sparkline label="t" values={[100, 100.01]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: 100, 100.01");
+  });
+
+  it("puts the highest value at the top, the lowest at the bottom, and the dot on the last", () => {
+    const { container } = render(
+      <Sparkline label="t" values={[1, 3, 2]} height={32} />
+    );
+    const ys = (
+      container.querySelector("polyline")?.getAttribute("points") ?? ""
+    )
+      .split(" ")
+      .map((p) => Number(p.split(",")[1]));
+    expect(ys).toEqual([29, 3, 16]);
+    expect(container.querySelector("circle")).toHaveAttribute("cy", "16");
+  });
+
+  it("draws a flat series through the middle, and one value as a dot", () => {
+    const { container, rerender } = render(
+      <Sparkline label="t" values={[5, 5]} />
+    );
+    expect(container.querySelector("polyline")?.getAttribute("points")).toBe(
+      "3.00,16.00 117.00,16.00"
+    );
+    rerender(<Sparkline label="t" values={[5]} />);
+    expect(container.querySelector("polyline")).toBeNull();
+    expect(container.querySelector("circle")).toHaveAttribute("cx", "60");
+  });
+
+  it("survives values at the ends of what a number can hold", () => {
+    const { container } = render(
+      <Sparkline label="t" values={[-1e308, 1e308, 5e-324]} />
+    );
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("names an empty line as having no data, and takes a placeholder prefix", () => {
+    const { rerender } = render(<Sparkline label="t" values={[Number.NaN]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: no data");
+    rerender(<Sparkline label="t" values={[1]} placeholder />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Example data, not measured yet. t: 1"
+    );
+    expect(document.querySelector("rect[stroke-dasharray]")).toHaveClass(
+      "stroke-gryt-danger"
+    );
+  });
+
+  it("fills under the line when asked, and renders on the server", () => {
+    expect(
+      renderToString(<Sparkline label="t" area values={[1, 2]} />)
+    ).toContain("<path");
+    expect(
+      renderToString(<Sparkline label="t" values={[1, 2]} />)
+    ).not.toContain("<path");
   });
 });

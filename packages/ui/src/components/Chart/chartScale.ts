@@ -26,7 +26,9 @@ export interface ChartValueFormat {
 function numberText(value: number, places: number): string {
   const smallest = 10 ** -places;
   const write = (n: number) =>
-    n.toLocaleString("en-US", { maximumFractionDigits: places });
+    n
+      .toLocaleString("en-US", { maximumFractionDigits: places })
+      .replace("-", "\u2212");
   if (value === 0 || Math.abs(value) >= smallest / 2) return write(value);
   return `${value < 0 ? ">\u2212" : "<"}${write(smallest)}`;
 }

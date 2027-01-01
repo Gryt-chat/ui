@@ -10,3 +10,7 @@ export type {
   PieChartProps,
   PieChartSlice
 } from "../components/Chart/PieChart";
+export { Sparkline } from "../components/Chart/Sparkline";
+export type { SparklineProps } from "../components/Chart/Sparkline";
+export { StatTile } from "../components/Chart/StatTile";
+export type { StatTileProps } from "../components/Chart/StatTile";

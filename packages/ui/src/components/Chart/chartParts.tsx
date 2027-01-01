@@ -12,7 +12,7 @@ export interface ChartFrameProps extends Omit<
   caption?: ReactNode;
   /** Figure number, written in front of the title. */
   figure?: number;
-  /** Stamps the chart and its caption as made-up numbers, for a draft. */
+  /** Puts a dashed "example data" band above the chart, for a draft. */
   placeholder?: boolean;
 }
 

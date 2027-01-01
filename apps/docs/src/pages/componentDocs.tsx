@@ -43,6 +43,8 @@ import {
   Meter,
   PairedBarChart,
   PieChart,
+  Sparkline,
+  StatTile,
   Steps,
   Popover,
   Progress,
@@ -913,6 +915,64 @@ export function ComponentPreview({
             { label: "Translations", value: 4 }
           ]}
         />
+        </div>
+      );
+    case "stat-tile":
+      return (
+        <div className="w-full max-w-xs">
+          <StatTile
+            label="Memory when idle"
+            value={56}
+            unit="MB"
+            before={448}
+            better="lower"
+          />
+        </div>
+      );
+    case "stat-tile-trend":
+      return (
+        <div className="w-full max-w-xs">
+          <StatTile
+            label="Voice latency"
+            value={18}
+            unit="ms"
+            before={31}
+            better="lower"
+            trend={[31, 29, 30, 26, 24, 21, 19, 18]}
+          />
+        </div>
+      );
+    case "stat-tile-placeholder":
+      return (
+        <div className="w-full max-w-xs">
+          <StatTile
+            placeholder
+            label="Update install time"
+            value={0.8}
+            unit="s"
+            before={14}
+            better="lower"
+          />
+        </div>
+      );
+    case "sparkline":
+      return (
+        <div className="flex">
+          <Sparkline
+            label="Memory over a week"
+            unit="MB"
+            values={[61, 58, 60, 57, 59, 56, 56]}
+          />
+        </div>
+      );
+    case "sparkline-area":
+      return (
+        <div className="flex">
+          <Sparkline
+            area
+            label="Messages per day"
+            values={[820, 940, 1210, 1080, 1530, 990, 1300]}
+          />
         </div>
       );
     case "steps":
