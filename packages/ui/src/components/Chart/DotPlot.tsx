@@ -42,6 +42,7 @@ interface Sample {
 const ROW = 34;
 const BAND = 24;
 const DOT = 2.5;
+const DOT_OPACITY = 0.6;
 const LISTED = 50;
 
 function median(values: number[]): number {
@@ -145,6 +146,7 @@ export function DotPlot({
                   cx={cx - band / 2 + jitter(j) * band}
                   cy={y(s.drawn)}
                   r={DOT}
+                  fillOpacity={DOT_OPACITY}
                   className={dotClass(row)}
                 >
                   <title>{`${row.label}: ${text(s.real)}`}</title>
@@ -230,6 +232,7 @@ export function DotPlot({
                 cx={x(s.drawn)}
                 cy={top + jitter(j) * BAND}
                 r={DOT}
+                fillOpacity={DOT_OPACITY}
                 className={dotClass(row)}
               >
                 <title>{`${row.label}: ${text(s.real)}`}</title>

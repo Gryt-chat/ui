@@ -2328,6 +2328,36 @@ describe("DotPlot", () => {
     expect(new Set(classes)).toEqual(new Set(["fill-(--gryt-chart-accent)"]));
   });
 
+  it("sorts rows by median, highest first when descending", () => {
+    render(<DotPlot title="t" sort="descending" rows={[...rows].reverse()} />);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(
+      /^t: Old: .*\. New: /
+    );
+  });
+
+  it("spreads a strip's dots across it, a little see-through so dense spots read darker", () => {
+    const { container } = render(
+      <DotPlot title="t" rows={[{ label: "a", samples: [5, 5, 5, 5, 5, 5] }]} />
+    );
+    const dots = [...container.querySelectorAll("circle")];
+    expect(new Set(dots.map((d) => d.getAttribute("cx"))).size).toBe(6);
+    expect(new Set(dots.map((d) => d.getAttribute("cy"))).size).toBe(1);
+    for (const dot of dots) expect(dot).toHaveAttribute("fill-opacity", "0.6");
+  });
+
+  it("writes the median past the last dot when sideways", () => {
+    const { container } = render(
+      <DotPlot title="t" orientation="horizontal" rows={rows} />
+    );
+    const furthest = Math.max(
+      ...[...container.querySelectorAll("circle")]
+        .slice(0, 3)
+        .map((d) => Number(d.getAttribute("cx")))
+    );
+    const median = screen.getByText("40", { selector: "text.fill-gryt-text" });
+    expect(Number(median.getAttribute("x"))).toBeGreaterThan(furthest);
+  });
+
   it("keeps the same spread on every render", () => {
     const a = renderToString(<DotPlot title="t" rows={rows} />);
     const b = renderToString(<DotPlot title="t" rows={rows} />);
