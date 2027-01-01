@@ -256,9 +256,10 @@
     /* Not an alias onto a scale: unread is its own colour, not a step of one. */
     --gryt-unread: #ed756e;
     --gryt-on-unread: #2a0c0a;
-    /* Chart bars: 3:1 on the page and on a surface in both sets. */
+    /* Chart bars: 3:1 on the page and a surface, and about 2:1 apart in lightness so
+       highlighted and plain still differ in greyscale. .light has its own steps. */
     --gryt-chart-accent: var(--gryt-accent);
-    --gryt-chart-muted: var(--gryt-neutral-10);
+    --gryt-chart-muted: var(--gryt-neutral-9);
     /* Chart series, in this order. Checked for colour-blind separation and 3:1 on the page
        and on a surface, in both sets; .light has its own steps. */
     --gryt-chart-1: #938cf4;
@@ -727,7 +728,7 @@
   /* END GENERATED */
   --gryt-unread: #d15c56;
   --color-gryt-unread: #d15c56;
-  --gryt-chart-accent: var(--gryt-accent-10);
+  --gryt-chart-accent: var(--gryt-accent-11);
   --gryt-chart-muted: var(--gryt-neutral-10);
   --gryt-chart-1: #6e60d2;
   --gryt-chart-2: #d24d42;

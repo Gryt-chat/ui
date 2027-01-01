@@ -336,6 +336,8 @@ describe("PairedBarChart", () => {
     );
     const shown = valueSpans(container).filter((span) => span.text);
     expect([0, 10]).toContain(shown.length);
+    for (let i = 1; i < shown.length; i++)
+      expect(shown[i].from).toBeGreaterThanOrEqual(shown[i - 1].to);
   });
 
   it("starts the legend where the plot starts", () => {
@@ -542,19 +544,28 @@ describe("PieChart", () => {
   });
 
   it("adds a slice named Other to the fold rather than writing it twice", () => {
-    render(
+    const { container } = render(
       <PieChart
         title="t"
         slices={[
-          { label: "Other", value: 1 },
-          { label: "a", value: 3 }
+          { label: "Other", value: 9 },
+          ...[10, 8, 7, 6, 5, 4, 3].map((value, i) => ({
+            label: `s${i}`,
+            value
+          }))
         ]}
       />
     );
     expect(screen.getAllByText("Other")).toHaveLength(1);
     expect(screen.getByRole("img")).toHaveAccessibleName(
-      "t: a 3, 75%; Other 1, 25%"
+      expect.stringMatching(/; s4 5, 10%; Other 16, 31%$/)
     );
+    const other = [...container.querySelectorAll("g > title")].find((t) =>
+      t.textContent?.startsWith("Other:")
+    );
+    expect(
+      other?.parentElement?.querySelector("path")?.getAttribute("fill")
+    ).toContain("neutral");
   });
 
   it("shrinks a long figure to fit the donut's hole", () => {
@@ -744,7 +755,9 @@ describe("Sparkline", () => {
     expect(container.querySelector("title")).toHaveTextContent(name);
     const points = container.querySelector("polyline")?.getAttribute("points");
     expect(points?.split(" ")).toHaveLength(3);
-    expect(container.querySelector("circle")).toHaveClass("fill-(--gryt-chart-accent)");
+    expect(container.querySelector("circle")).toHaveClass(
+      "fill-(--gryt-chart-accent)"
+    );
   });
 
   it("puts the highest value at the top and the lowest at the bottom", () => {
