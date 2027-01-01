@@ -42,6 +42,7 @@ import {
   ListRow,
   Meter,
   PairedBarChart,
+  DotPlot,
   DumbbellChart,
   LineChart,
   PieChart,
@@ -1143,6 +1144,44 @@ export function ComponentPreview({
             rows={[
               { label: "Full install", before: 92, after: 18 },
               { label: "Patch release", before: 92, after: 3 }
+            ]}
+          />
+        </div>
+      );
+    case "dot-plot":
+      return (
+        <div className="w-full max-w-2xl">
+          <DotPlot
+            placeholder
+            title="Voice latency, every call"
+            unit="ms"
+            rows={[
+              {
+                label: "Old app",
+                samples: Array.from({ length: 40 }, (_, i) => 30 + ((i * 37) % 23))
+              },
+              {
+                label: "New app",
+                highlight: true,
+                samples: Array.from({ length: 40 }, (_, i) => 12 + ((i * 29) % 9))
+              }
+            ]}
+          />
+        </div>
+      );
+    case "dot-plot-horizontal":
+      return (
+        <div className="w-full max-w-2xl">
+          <DotPlot
+            placeholder
+            orientation="horizontal"
+            sort="ascending"
+            title="Time to join a call"
+            unit="s"
+            rows={[
+              { label: "Desktop", samples: [0.4, 0.5, 0.5, 0.6, 0.6, 0.7, 0.9, 1.2] },
+              { label: "Phone", samples: [0.6, 0.8, 0.9, 0.9, 1.1, 1.3, 1.6, 2.1] },
+              { label: "Browser", samples: [0.5, 0.6, 0.7, 0.8, 0.8, 1, 1.1, 1.4] }
             ]}
           />
         </div>
