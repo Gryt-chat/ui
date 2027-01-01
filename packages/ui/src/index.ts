@@ -290,6 +290,8 @@ export type {
   DumbbellChartProps,
   DumbbellChartRow
 } from "./components/Chart/DumbbellChart";
+export { Histogram } from "./components/Chart/Histogram";
+export type { HistogramMark, HistogramProps } from "./components/Chart/Histogram";
 export { LineChart } from "./components/Chart/LineChart";
 export type {
   LineChartProps,

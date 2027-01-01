@@ -15,6 +15,7 @@ import {
 } from "./chartScale";
 import { DotPlot } from "./DotPlot";
 import { DumbbellChart } from "./DumbbellChart";
+import { Histogram } from "./Histogram";
 import { LineChart } from "./LineChart";
 import { PieChart } from "./PieChart";
 import { SlopeChart } from "./SlopeChart";
@@ -2426,5 +2427,121 @@ describe("DotPlot", () => {
       />
     );
     expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+  });
+});
+
+describe("Histogram", () => {
+  const bars = (container: HTMLElement) =>
+    [...container.querySelectorAll("rect")].filter((r) =>
+      r.querySelector("title")
+    );
+
+  it("counts values into nice ranges and names every bar", () => {
+    render(
+      <Histogram
+        title="Latency"
+        unit="ms"
+        bins={5}
+        values={[1, 2, 2, 3, 7, 9]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Latency: 0 to 2 ms: 1, 2 to 4 ms: 3, 4 to 6 ms: 0, 6 to 8 ms: 1, 8 to 10 ms: 1"
+    );
+  });
+
+  it("draws touching columns as tall as their counts, each with a title", () => {
+    const { container } = render(
+      <Histogram title="t" bins={5} values={[1, 2, 2, 3, 7, 9]} />
+    );
+    const drawn = bars(container);
+    expect(drawn).toHaveLength(5);
+    const heights = drawn.map((r) => Number(r.getAttribute("height")));
+    expect(heights[1]).toBeCloseTo(heights[0] * 3);
+    expect(heights[2]).toBe(0);
+    const end =
+      Number(drawn[0].getAttribute("x")) +
+      Number(drawn[0].getAttribute("width"));
+    expect(Number(drawn[1].getAttribute("x")) - end).toBeCloseTo(1);
+    expect(drawn[1].querySelector("title")).toHaveTextContent("2 to 4: 3");
+  });
+
+  it("puts bars overlapping the highlight in the accent and the rest in grey", () => {
+    const { container } = render(
+      <Histogram
+        title="t"
+        bins={5}
+        highlight={[5, 2]}
+        values={[1, 2, 2, 3, 7, 9]}
+      />
+    );
+    expect(bars(container).map((r) => r.getAttribute("class"))).toEqual([
+      "fill-(--gryt-chart-muted)",
+      "fill-(--gryt-chart-accent)",
+      "fill-(--gryt-chart-accent)",
+      "fill-(--gryt-chart-muted)",
+      "fill-(--gryt-chart-muted)"
+    ]);
+  });
+
+  it("draws marks as dashed lines named at the top, and skips ones outside", () => {
+    const { container } = render(
+      <Histogram
+        title="t"
+        bins={5}
+        values={[1, 2, 2, 3, 7, 9]}
+        marks={[
+          { value: 2.5, label: "median" },
+          { value: 50, label: "far" }
+        ]}
+      />
+    );
+    const lines = container.querySelectorAll("line[stroke-dasharray]");
+    expect(lines).toHaveLength(1);
+    expect(screen.getByText("median 2.5")).toBeInTheDocument();
+    expect(screen.getByRole("img").getAttribute("aria-label")).toContain(
+      "median 2.5; far 50"
+    );
+  });
+
+  it("thins edge labels to fit a narrow chart", () => {
+    atWidth(320);
+    const { container } = render(
+      <Histogram
+        title="t"
+        unit="ms"
+        bins={40}
+        values={Array.from({ length: 400 }, (_, i) => i)}
+      />
+    );
+    const xs = [...container.querySelectorAll('text[y="238"]')].map((t) =>
+      Number(t.getAttribute("x"))
+    );
+    expect(xs.length).toBeGreaterThan(1);
+    expect(xs.length).toBeLessThan(bars(container).length);
+    for (let i = 1; i < xs.length; i++)
+      expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(textWidth("400 ms", 12));
+  });
+
+  it("handles one repeated value, negatives and nothing at all", () => {
+    const { rerender } = render(<Histogram title="t" values={[5, 5, 5]} />);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/: 3$/);
+    rerender(<Histogram title="t" bins={2} values={[-3, -1, 1]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: \u22124 to \u22122: 1, \u22122 to 0: 1, 0 to 2: 1"
+    );
+    rerender(<Histogram title="Nothing" values={[Number.NaN]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("Nothing");
+  });
+
+  it("survives values at the ends of what a number can hold, and renders on the server", () => {
+    const { container } = render(
+      <Histogram title="t" values={[-1e308, 1e308, 0, 5e-324]} />
+    );
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+    expect(bars(container).length).toBeLessThanOrEqual(200);
+    expect(renderToString(<Histogram title="t" values={[1, 2]} />)).toContain(
+      "<rect"
+    );
   });
 });

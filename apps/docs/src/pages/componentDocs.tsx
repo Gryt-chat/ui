@@ -44,6 +44,7 @@ import {
   PairedBarChart,
   DotPlot,
   DumbbellChart,
+  Histogram,
   LineChart,
   PieChart,
   SlopeChart,
@@ -1183,6 +1184,34 @@ export function ComponentPreview({
               { label: "Phone", samples: [0.6, 0.8, 0.9, 0.9, 1.1, 1.3, 1.6, 2.1] },
               { label: "Browser", samples: [0.5, 0.6, 0.7, 0.8, 0.8, 1, 1.1, 1.4] }
             ]}
+          />
+        </div>
+      );
+    case "histogram":
+      return (
+        <div className="w-full max-w-2xl">
+          <Histogram
+            placeholder
+            title="Voice latency, every packet"
+            unit="ms"
+            values={Array.from({ length: 400 }, (_, i) => 10 + ((i * 37) % 17) + ((i * 11) % 7))}
+            marks={[
+              { value: 18, label: "median" },
+              { value: 29, label: "p95" }
+            ]}
+          />
+        </div>
+      );
+    case "histogram-highlight":
+      return (
+        <div className="w-full max-w-2xl">
+          <Histogram
+            placeholder
+            title="Install time"
+            unit="s"
+            bins={8}
+            highlight={[0, 1]}
+            values={[0.4, 0.6, 0.7, 0.8, 0.8, 0.9, 0.9, 1.1, 1.2, 1.4, 1.5, 1.9, 2.3, 3.1]}
           />
         </div>
       );
