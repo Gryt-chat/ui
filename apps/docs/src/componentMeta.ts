@@ -97,7 +97,8 @@ export interface ComponentDoc {
     | "dot-plot"
     | "dot-plot-horizontal"
     | "histogram"
-    | "histogram-highlight";
+    | "histogram-highlight"
+    | "timeline";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -163,7 +164,8 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "SlopeChart", slug: "slope-chart" },
       { name: "DumbbellChart", slug: "dumbbell-chart" },
       { name: "DotPlot", slug: "dot-plot" },
-      { name: "Histogram", slug: "histogram" }
+      { name: "Histogram", slug: "histogram" },
+      { name: "Timeline", slug: "timeline" }
     ]
   },
   {
@@ -1449,6 +1451,27 @@ function LayoutPicker() {
 />`
       }
     ]
+  },
+  {
+    slug: "timeline",
+    name: "Timeline",
+    description:
+      "When each step starts and ends, one row each on a shared time axis, like a network waterfall. Each row's length is written at its end.",
+    importName: "Timeline",
+    preview: "timeline",
+    code: `import { Timeline } from "@gryt/ui";
+
+<Timeline
+  placeholder
+  title="Joining a voice channel"
+  unit="ms"
+  rows={[
+    { label: "Sign in to server", start: 0, end: 60 },
+    { label: "Open voice transport", start: 60, end: 95 },
+    { label: "First audio sent", start: 95, end: 110, highlight: true },
+    { label: "First audio heard", start: 110, end: 135 }
+  ]}
+/>`
   },
   {
     slug: "context-menu",

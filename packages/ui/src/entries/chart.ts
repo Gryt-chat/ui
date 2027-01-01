@@ -35,4 +35,6 @@ export type {
 } from "../components/Chart/StackedBarChart";
 export type { SparklineProps } from "../components/Chart/Sparkline";
 export { StatTile } from "../components/Chart/StatTile";
+export { Timeline } from "../components/Chart/Timeline";
+export type { TimelineProps, TimelineRow } from "../components/Chart/Timeline";
 export type { StatTileProps } from "../components/Chart/StatTile";

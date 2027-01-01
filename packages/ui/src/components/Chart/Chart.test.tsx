@@ -22,6 +22,7 @@ import { SlopeChart } from "./SlopeChart";
 import { Sparkline } from "./Sparkline";
 import { StackedBarChart } from "./StackedBarChart";
 import { StatTile } from "./StatTile";
+import { Timeline } from "./Timeline";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -2645,6 +2646,87 @@ describe("Histogram", () => {
     expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
     expect(bars(container).length).toBeLessThanOrEqual(200);
     expect(renderToString(<Histogram title="t" values={[1, 2]} />)).toContain(
+      "<rect"
+    );
+  });
+});
+
+describe("Timeline", () => {
+  const rows = [
+    { label: "Sign in", start: 0, end: 60 },
+    { label: "Transport", start: 60, end: 95, highlight: true }
+  ];
+  const spans = (container: HTMLElement) =>
+    [...container.querySelectorAll("rect")].filter((r) =>
+      r.querySelector("title")
+    );
+
+  it("names when every step starts and ends, and how long it took", () => {
+    render(<Timeline title="Join" unit="ms" rows={rows} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Join: Sign in: 0 to 60 ms (60 ms); Transport: 60 to 95 ms (35 ms)"
+    );
+  });
+
+  it("draws each step from its start to its end, top to bottom, with a title", () => {
+    const { container } = render(<Timeline title="t" unit="ms" rows={rows} />);
+    const [a, b] = spans(container);
+    const end = Number(a.getAttribute("x")) + Number(a.getAttribute("width"));
+    expect(Number(b.getAttribute("x"))).toBeCloseTo(end);
+    expect(Number(b.getAttribute("y"))).toBeGreaterThan(
+      Number(a.getAttribute("y"))
+    );
+    expect(b.querySelector("title")).toHaveTextContent(
+      "Transport: 60 to 95 ms (35 ms)"
+    );
+  });
+
+  it("puts the highlight in the accent and the rest in grey, and writes each length", () => {
+    const { container } = render(<Timeline title="t" unit="ms" rows={rows} />);
+    expect(spans(container).map((r) => r.getAttribute("class"))).toEqual([
+      "fill-(--gryt-chart-muted)",
+      "fill-(--gryt-chart-accent)"
+    ]);
+    expect(screen.getByText("Transport")).toHaveClass("font-semibold");
+    const written = [
+      ...container.querySelectorAll("text.fill-gryt-text.tabular-nums")
+    ];
+    expect(written.map((t) => t.textContent)).toEqual(["60 ms", "35 ms"]);
+  });
+
+  it("puts every span in the accent when none is highlighted", () => {
+    const { container } = render(
+      <Timeline
+        title="t"
+        rows={rows.map(({ label, start, end }) => ({ label, start, end }))}
+      />
+    );
+    expect(
+      new Set(spans(container).map((r) => r.getAttribute("class")))
+    ).toEqual(new Set(["fill-(--gryt-chart-accent)"]));
+    expect(screen.getByText("Transport")).not.toHaveClass("font-semibold");
+  });
+
+  it("swaps reversed ends, leaves out rows that aren't finite, and keeps a zero-length step visible", () => {
+    const { container } = render(
+      <Timeline
+        title="t"
+        rows={[
+          { label: "a", start: 9, end: 3 },
+          { label: "b", start: Number.NaN, end: 3 },
+          { label: "d", start: 1, end: Number.POSITIVE_INFINITY },
+          { label: "c", start: 5, end: 5 }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: 3 to 9 (6); c: 5 to 5 (0)"
+    );
+    expect(Number(spans(container)[1].getAttribute("width"))).toBe(2);
+  });
+
+  it("renders on the server", () => {
+    expect(renderToString(<Timeline title="t" rows={rows} />)).toContain(
       "<rect"
     );
   });
