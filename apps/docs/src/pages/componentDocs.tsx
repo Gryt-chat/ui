@@ -42,6 +42,7 @@ import {
   ListRow,
   Meter,
   PairedBarChart,
+  PieChart,
   Steps,
   Popover,
   Progress,
@@ -894,6 +895,22 @@ export function ComponentPreview({
           rows={[
             { label: "Before", value: 9 },
             { label: "After", value: 3, highlight: true }
+          ]}
+        />
+        </div>
+      );
+    case "pie-chart":
+      return (
+        <div className="w-full max-w-2xl">
+        <PieChart
+          title="What's in the installer"
+          unit="MB"
+          center={{ value: "72 MB", label: "total" }}
+          slices={[
+            { label: "App", value: 38 },
+            { label: "Voice engine", value: 21 },
+            { label: "Fonts and icons", value: 9 },
+            { label: "Translations", value: 4 }
           ]}
         />
         </div>

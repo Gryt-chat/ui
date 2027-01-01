@@ -259,6 +259,13 @@
     /* Chart bars: 3:1 on the page and on a surface in both sets. */
     --gryt-chart-accent: var(--gryt-accent);
     --gryt-chart-muted: var(--gryt-neutral-10);
+    /* Chart series, in this order. Checked for colour-blind separation and 3:1 on the page
+       and on a surface, in both sets; .light has its own steps. */
+    --gryt-chart-1: #938cf4;
+    --gryt-chart-2: #e26c5f;
+    --gryt-chart-3: #1b92c2;
+    --gryt-chart-4: #c6952c;
+    --gryt-chart-5: #c96598;
     /* ── the scales ─────────────────────────────────────────────
        Twelve steps per family, each step meaning the same thing wherever it
        appears:
@@ -722,4 +729,9 @@
   --color-gryt-unread: #d15c56;
   --gryt-chart-accent: var(--gryt-accent-10);
   --gryt-chart-muted: var(--gryt-neutral-10);
+  --gryt-chart-1: #6e60d2;
+  --gryt-chart-2: #d24d42;
+  --gryt-chart-3: #1c7eab;
+  --gryt-chart-4: #ba7f14;
+  --gryt-chart-5: #ab4a7d;
 }

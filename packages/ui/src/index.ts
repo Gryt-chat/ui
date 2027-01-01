@@ -281,6 +281,8 @@ export type {
   PairedBarChartProps,
   PairedBarChartRow
 } from "./components/Chart/BarChart";
+export { PieChart } from "./components/Chart/PieChart";
+export type { PieChartProps, PieChartSlice } from "./components/Chart/PieChart";
 export { ListGroup, ListRow } from "./components/ListGroup/ListGroup";
 export type { ListGroupProps, ListRowLinkProps, ListRowProps, ListRowTone } from "./components/ListGroup/ListGroup";
 export { Steps } from "./components/Steps/Steps";

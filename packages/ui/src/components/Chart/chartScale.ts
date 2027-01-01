@@ -3,6 +3,19 @@ export const WIDTH = 640;
 export const MIN_WIDTH = 320;
 export const COLUMNS_HEIGHT = 270;
 
+// Dark steps as fallbacks, so a chart still draws on a page without theme.css.
+export const OTHER_COLOR = "var(--gryt-neutral-10, #74777f)";
+const SLOT_FALLBACKS = ["#938cf4", "#e26c5f", "#1b92c2", "#c6952c", "#c96598"];
+
+/** Series colours go in this fixed order, never cycled. Past the last slot it's the "other" grey. */
+export function chartColor(slot: number): string {
+  return slot < SLOT_FALLBACKS.length
+    ? `var(--gryt-chart-${slot + 1}, ${SLOT_FALLBACKS[slot]})`
+    : OTHER_COLOR;
+}
+
+export const CHART_SLOTS = SLOT_FALLBACKS.length;
+
 export interface ChartValueFormat {
   /** Written after every number: "ms", "MB", "%", "s", "kbps". */
   unit?: string;
