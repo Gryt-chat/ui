@@ -1,7 +1,13 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "../utils/cn";
-import { formatValue, PLACEHOLDER_TEXT, ticks, WIDTH } from "./chartScale";
-import type { ChartValueFormat } from "./chartScale";
+import {
+  formatValue,
+  PLACEHOLDER_TEXT,
+  stepDecimals,
+  textWidth,
+  ticks
+} from "./chartScale";
+import type { ChartValueFormat, Scale } from "./chartScale";
 
 export interface ChartFrameProps extends Omit<
   HTMLAttributes<HTMLElement>,
@@ -23,15 +29,29 @@ export function ChartFrame({
   caption,
   figure,
   placeholder,
+  width,
   height,
   label,
+  frameRef,
   children,
   className,
   ...props
-}: ChartFrameProps & { height: number; label: string; children: ReactNode }) {
-  const name = `${placeholder ? `${PLACEHOLDER_TEXT}. ` : ""}${title}: ${label}`;
+}: ChartFrameProps & {
+  width: number;
+  height: number;
+  label: string;
+  frameRef: Ref<HTMLElement>;
+  children: ReactNode;
+}) {
+  const name = [
+    placeholder && `${PLACEHOLDER_TEXT}.`,
+    label ? `${title}: ${label}` : title
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <figure
+      ref={frameRef}
       className={cn(
         "gryt-chart m-0 flex w-full min-w-0 flex-col gap-2",
         className
@@ -39,7 +59,7 @@ export function ChartFrame({
       {...props}
     >
       <svg
-        viewBox={`0 0 ${WIDTH} ${height + (placeholder ? STAMP : 0)}`}
+        viewBox={`0 0 ${width} ${height + (placeholder ? STAMP : 0)}`}
         role="img"
         aria-label={name}
         className="block h-auto w-full font-sans"
@@ -49,18 +69,21 @@ export function ChartFrame({
             <rect
               x={1}
               y={1}
-              width={WIDTH - 2}
+              width={width - 2}
               height={STAMP - 12}
               rx={8}
               className="fill-gryt-danger-3 stroke-gryt-danger"
               strokeDasharray="6 4"
             />
             <text
-              x={WIDTH / 2}
+              x={width / 2}
               y={1 + (STAMP - 12) / 2}
               textAnchor="middle"
               dominantBaseline="middle"
-              className="fill-gryt-danger-11 text-[15px] font-bold tracking-[0.08em] uppercase"
+              className={cn(
+                "fill-gryt-danger-11 font-bold tracking-[0.06em] uppercase",
+                width < 480 ? "text-[12px]" : "text-[15px]"
+              )}
             >
               {PLACEHOLDER_TEXT}
             </text>
@@ -95,16 +118,22 @@ export function ValueAxis({
   bottom,
   value
 }: {
-  scale: { max: number; step: number };
+  scale: Scale;
   x: (value: number) => number;
   top: number;
   bottom: number;
   value: ChartValueFormat;
 }) {
+  const digits = stepDecimals(scale.step);
+  const all = ticks(scale);
+  const widest = Math.max(
+    ...all.map((t) => textWidth(formatValue(t, value, digits), 12) + 10)
+  );
+  const every = Math.max(1, Math.ceil(widest / (x(scale.step) - x(0) || 1)));
   return (
     <g>
-      {ticks(scale).map((t) => (
-        <g key={t}>
+      {all.map((t, i) => (
+        <g key={i}>
           <line
             x1={x(t)}
             x2={x(t)}
@@ -112,14 +141,16 @@ export function ValueAxis({
             y2={bottom}
             className="stroke-gryt-border"
           />
-          <text
-            x={x(t)}
-            y={bottom + 16}
-            textAnchor="middle"
-            className="fill-gryt-muted text-[12px] tabular-nums"
-          >
-            {formatValue(t, value)}
-          </text>
+          {i % every === 0 && (
+            <text
+              x={x(t)}
+              y={bottom + 16}
+              textAnchor="middle"
+              className="fill-gryt-muted text-[12px] tabular-nums"
+            >
+              {formatValue(t, value, digits)}
+            </text>
+          )}
         </g>
       ))}
     </g>

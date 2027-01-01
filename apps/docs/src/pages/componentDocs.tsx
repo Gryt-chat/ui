@@ -868,18 +868,18 @@ export function ComponentPreview({
         />
         </div>
       );
-    case "bar-chart-vertical":
+    case "bar-chart-horizontal":
       return (
         <div className="w-full max-w-2xl">
         <BarChart
-          orientation="vertical"
-          title="Messages per day"
+          orientation="horizontal"
+          title="Messages per channel"
+          sort="descending"
           rows={[
-            { label: "Mon", value: 820 },
-            { label: "Tue", value: 940 },
-            { label: "Wed", value: 1210 },
-            { label: "Thu", value: 1080 },
-            { label: "Fri", value: 1530 }
+            { label: "#general", value: 1530 },
+            { label: "#voice-chat-text", value: 940 },
+            { label: "#off-topic", value: 820 },
+            { label: "#announcements", value: 210 }
           ]}
         />
         </div>

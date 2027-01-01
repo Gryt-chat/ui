@@ -77,7 +77,7 @@ export interface ComponentDoc {
     | "thumb"
     | "bar-chart"
     | "bar-chart-paired"
-    | "bar-chart-vertical"
+    | "bar-chart-horizontal"
     | "bar-chart-placeholder";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
@@ -987,7 +987,7 @@ function LayoutPicker() {
     slug: "bar-chart",
     name: "BarChart",
     description:
-      "Bars for comparing a few numbers, with each value written at the end of its bar. Highlight a row to draw it in the accent, or add a whisker for a p95 or a range.",
+      "Columns for comparing a few numbers, each with its value written on top. Highlight a row to draw it in the accent, or add a whisker for a p95 or a range.",
     importName: "BarChart",
     preview: "bar-chart",
     code: `import { BarChart } from "@gryt/ui";
@@ -1022,18 +1022,18 @@ function LayoutPicker() {
 />`
       },
       {
-        title: "Columns",
-        note: "For a handful of short labels, like days or versions.",
-        preview: "bar-chart-vertical",
+        title: "Sideways",
+        note: "orientation=\"horizontal\" puts the labels on the left, which suits long names.",
+        preview: "bar-chart-horizontal",
         code: `<BarChart
-  orientation="vertical"
-  title="Messages per day"
+  orientation="horizontal"
+  title="Messages per channel"
+  sort="descending"
   rows={[
-    { label: "Mon", value: 820 },
-    { label: "Tue", value: 940 },
-    { label: "Wed", value: 1210 },
-    { label: "Thu", value: 1080 },
-    { label: "Fri", value: 1530 }
+    { label: "#general", value: 1530 },
+    { label: "#voice-chat-text", value: 940 },
+    { label: "#off-topic", value: 820 },
+    { label: "#announcements", value: 210 }
   ]}
 />`
       },

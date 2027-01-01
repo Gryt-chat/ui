@@ -1,10 +1,24 @@
+"use client";
+
 import { ChartFrame, ValueAxis } from "./chartParts";
+import { ChartLegend, Columns } from "./Columns";
 import type { ChartFrameProps } from "./chartParts";
-import { formatValue, niceScale, textWidth, ticks, WIDTH } from "./chartScale";
+import {
+  charsThatFit,
+  cleanValue,
+  COLUMNS_HEIGHT,
+  formatValue,
+  niceScale,
+  textWidth,
+  truncate,
+  valueDigits
+} from "./chartScale";
 import type { ChartValueFormat } from "./chartScale";
+import { useChartWidth } from "./useChartWidth";
 
 export interface BarChartRow {
   label: string;
+  /** Zero or more. A negative value is drawn and written as 0, and a row whose value isn't finite is left out. */
   value: number;
   /** A whisker over the bar: one number runs from the value to it (a p95), a pair is a low to high range. */
   whisker?: number | readonly [number, number];
@@ -19,165 +33,116 @@ export interface BarChartProps extends ChartFrameProps, ChartValueFormat {
   sort?: "ascending" | "descending";
 }
 
+interface Row {
+  label: string;
+  value: number;
+  range?: [number, number];
+  highlight?: boolean;
+}
+
 const ROW = 34;
 const BAR = 24;
 const GROUP = 78;
 
-function whiskerRange(row: BarChartRow): [number, number] | undefined {
-  if (row.whisker === undefined) return undefined;
-  return typeof row.whisker === "number"
-    ? [row.value, row.whisker]
-    : [row.whisker[0], row.whisker[1]];
+function whiskerRange(
+  value: number,
+  whisker: BarChartRow["whisker"]
+): [number, number] | undefined {
+  if (whisker === undefined) return undefined;
+  const ends = (typeof whisker === "number" ? [value, whisker] : [...whisker])
+    .map(cleanValue)
+    .filter((end) => end !== undefined);
+  return ends.length === 2 ? [Math.min(...ends), Math.max(...ends)] : undefined;
 }
 
-function describe(rows: BarChartRow[], value: ChartValueFormat): string {
-  return rows
-    .map((row) => {
-      const range = whiskerRange(row);
-      const spread = range
-        ? ` (${formatValue(range[0], value)} to ${formatValue(range[1], value)})`
-        : "";
-      return `${row.label} ${formatValue(row.value, value)}${spread}`;
-    })
-    .join("; ");
+function clean(rows: BarChartRow[]): Row[] {
+  return rows.flatMap((row) => {
+    const value = cleanValue(row.value);
+    if (value === undefined) return [];
+    const range = whiskerRange(value, row.whisker);
+    return [{ label: row.label, value, range, highlight: row.highlight }];
+  });
 }
 
-/** One bar per row, value written at the end. Horizontal by default, with the labels on the left. */
+function rowText(row: Row, value: ChartValueFormat, digits: number): string {
+  const spread = row.range
+    ? ` (${formatValue(row.range[0], value, digits)} to ${formatValue(row.range[1], value, digits)})`
+    : "";
+  return `${formatValue(row.value, value, digits)}${spread}`;
+}
+
+const barClass = (strong: boolean) =>
+  strong ? "fill-gryt-accent" : "fill-gryt-muted opacity-45";
+
+/** One bar per row with its value written at the end. Columns by default; horizontal puts the labels on the left. */
 export function BarChart({
   rows: given,
-  orientation = "horizontal",
+  orientation = "vertical",
   sort,
   unit,
   format,
   ...frame
 }: BarChartProps) {
+  const [frameRef, width] = useChartWidth();
   const value = { unit, format };
+  const cleaned = clean(given);
   const rows = sort
-    ? [...given].sort((a, b) =>
+    ? [...cleaned].sort((a, b) =>
         sort === "ascending" ? a.value - b.value : b.value - a.value
       )
-    : given;
+    : cleaned;
   const scale = niceScale(
-    Math.max(
-      0,
-      ...rows.map((row) => Math.max(row.value, whiskerRange(row)?.[1] ?? 0))
-    )
+    Math.max(0, ...rows.map((row) => row.range?.[1] ?? row.value))
   );
+  const digits = valueDigits(scale);
   const anyHighlight = rows.some((row) => row.highlight);
-  const strong = (row: BarChartRow) => row.highlight || !anyHighlight;
-  const label = describe(rows, value);
+  const strong = (row: Row) => row.highlight || !anyHighlight;
+  const label = rows
+    .map((row) => `${row.label} ${rowText(row, value, digits)}`)
+    .join("; ");
+  const frameProps = { ...frame, frameRef, width, label };
 
   if (orientation === "vertical") {
-    const height = 260;
-    const left = Math.max(
-      48,
-      ...ticks(scale).map((t) => textWidth(formatValue(t, value)) + 12)
-    );
-    const top = 26;
-    const bottom = height - 36;
-    const slot = (WIDTH - left - 8) / Math.max(1, rows.length);
-    const width = Math.min(48, slot * 0.6);
-    const y = (v: number) =>
-      bottom - (Math.max(0, v) / scale.max) * (bottom - top);
+    const groups = rows.map((row) => ({
+      label: row.label,
+      strong: strong(row) && anyHighlight,
+      bars: [
+        {
+          value: row.value,
+          range: row.range,
+          className: barClass(strong(row)),
+          title: `${row.label}: ${rowText(row, value, digits)}`
+        }
+      ]
+    }));
     return (
-      <ChartFrame {...frame} height={height} label={label}>
-        {ticks(scale).map((t) => (
-          <g key={t}>
-            <line
-              x1={left}
-              x2={WIDTH - 8}
-              y1={y(t)}
-              y2={y(t)}
-              className="stroke-gryt-border"
-            />
-            <text
-              x={left - 8}
-              y={y(t)}
-              textAnchor="end"
-              dominantBaseline="middle"
-              className="fill-gryt-muted text-[12px] tabular-nums"
-            >
-              {formatValue(t, value)}
-            </text>
-          </g>
-        ))}
-        {rows.map((row, i) => {
-          const cx = left + slot * (i + 0.5);
-          const range = whiskerRange(row);
-          return (
-            <g key={row.label}>
-              <title>{`${row.label}: ${formatValue(row.value, value)}`}</title>
-              <rect
-                x={cx - width / 2}
-                y={y(row.value)}
-                width={width}
-                height={bottom - y(row.value)}
-                rx={6}
-                className={
-                  strong(row)
-                    ? "fill-gryt-accent"
-                    : "fill-gryt-muted opacity-45"
-                }
-              />
-              {range && (
-                <g className="stroke-gryt-muted" strokeWidth={1.5}>
-                  <line x1={cx} x2={cx} y1={y(range[0])} y2={y(range[1])} />
-                  <line
-                    x1={cx - 7}
-                    x2={cx + 7}
-                    y1={y(range[1])}
-                    y2={y(range[1])}
-                  />
-                  {range[0] !== row.value && (
-                    <line
-                      x1={cx - 7}
-                      x2={cx + 7}
-                      y1={y(range[0])}
-                      y2={y(range[0])}
-                    />
-                  )}
-                </g>
-              )}
-              <text
-                x={cx}
-                y={y(Math.max(row.value, range?.[1] ?? 0)) - 8}
-                textAnchor="middle"
-                className="fill-gryt-text text-[13px] tabular-nums"
-              >
-                {formatValue(row.value, value)}
-              </text>
-              <text
-                x={cx}
-                y={bottom + 20}
-                textAnchor="middle"
-                className={
-                  strong(row) && anyHighlight
-                    ? "fill-gryt-text text-[13px] font-semibold"
-                    : "fill-gryt-muted text-[13px]"
-                }
-              >
-                {row.label}
-              </text>
-            </g>
-          );
-        })}
+      <ChartFrame {...frameProps} height={COLUMNS_HEIGHT}>
+        <Columns
+          groups={groups}
+          scale={scale}
+          value={value}
+          digits={digits}
+          width={width}
+        />
       </ChartFrame>
     );
   }
 
   const left = Math.min(
     260,
-    Math.max(80, ...rows.map((row) => row.label.length * 8 + 20))
+    width * 0.38,
+    Math.max(60, ...rows.map((row) => textWidth(row.label, 14) + 20))
   );
+  const labelChars = charsThatFit(left - 14, 14);
   const right = Math.max(
-    70,
-    ...rows.map((row) => textWidth(formatValue(row.value, value)) + 16)
+    56,
+    ...rows.map((row) => textWidth(formatValue(row.value, value, digits)) + 16)
   );
   const height = rows.length * ROW + 30;
-  const x = (v: number) =>
-    left + (Math.max(0, v) / scale.max) * (WIDTH - left - right);
+  const plot = Math.max(80, width - left - right);
+  const x = (v: number) => left + (v / scale.max) * plot;
   return (
-    <ChartFrame {...frame} height={height} label={label}>
+    <ChartFrame {...frameProps} height={height}>
       <ValueAxis
         scale={scale}
         x={x}
@@ -188,10 +153,10 @@ export function BarChart({
       {rows.map((row, i) => {
         const y = i * ROW + 6;
         const mid = y + BAR / 2;
-        const range = whiskerRange(row);
+        const range = row.range;
         return (
-          <g key={row.label}>
-            <title>{`${row.label}: ${formatValue(row.value, value)}`}</title>
+          <g key={i}>
+            <title>{`${row.label}: ${rowText(row, value, digits)}`}</title>
             <text
               x={left - 10}
               y={mid}
@@ -203,7 +168,7 @@ export function BarChart({
                   : "fill-gryt-muted text-[14px]"
               }
             >
-              {row.label}
+              {truncate(row.label, labelChars)}
             </text>
             <rect
               x={left}
@@ -211,9 +176,7 @@ export function BarChart({
               width={x(row.value) - left}
               height={BAR}
               rx={6}
-              className={
-                strong(row) ? "fill-gryt-accent" : "fill-gryt-muted opacity-45"
-              }
+              className={barClass(strong(row))}
             />
             {range && (
               <g className="stroke-gryt-muted" strokeWidth={1.5}>
@@ -240,7 +203,7 @@ export function BarChart({
               dominantBaseline="middle"
               className="fill-gryt-text text-[13px] tabular-nums"
             >
-              {formatValue(row.value, value)}
+              {formatValue(row.value, value, digits)}
             </text>
           </g>
         );
@@ -251,48 +214,102 @@ export function BarChart({
 
 export interface PairedBarChartRow {
   label: string;
+  /** Zero or more, like BarChart's values. A row where either side isn't finite is left out. */
   before: number;
   after: number;
 }
 
 export interface PairedBarChartProps extends ChartFrameProps, ChartValueFormat {
   rows: PairedBarChartRow[];
+  orientation?: "horizontal" | "vertical";
   /** Names written in front of each value. */
   labels?: readonly [before: string, after: string];
 }
 
-/** Before and after for each row, the row's label written above its pair and the new one in the accent. */
+/** Before and after for each row, the new one in the accent. Columns by default, with a legend naming the two. */
 export function PairedBarChart({
-  rows,
+  rows: given,
+  orientation = "vertical",
   labels = ["Before", "After"],
   unit,
   format,
   ...frame
 }: PairedBarChartProps) {
+  const [frameRef, width] = useChartWidth();
   const value = { unit, format };
-  const scale = niceScale(
-    Math.max(0, ...rows.flatMap((row) => [row.before, row.after]))
-  );
+  const rows = given.flatMap((row) => {
+    const before = cleanValue(row.before);
+    const after = cleanValue(row.after);
+    return before === undefined || after === undefined
+      ? []
+      : [{ label: row.label, pair: [before, after] }];
+  });
+  const scale = niceScale(Math.max(0, ...rows.flatMap((row) => row.pair)));
+  const digits = valueDigits(scale);
+  const label = rows
+    .map(
+      (row) =>
+        `${row.label}: ${labels[0]} ${formatValue(row.pair[0], value, digits)}, ${labels[1]} ${formatValue(row.pair[1], value, digits)}`
+    )
+    .join("; ");
+  if (orientation === "vertical") {
+    const groups = rows.map((row) => ({
+      label: row.label,
+      bars: row.pair.map((v, j) => ({
+        value: v,
+        className: barClass(j === 1),
+        title: `${row.label}, ${labels[j]}: ${formatValue(v, value, digits)}`
+      }))
+    }));
+    return (
+      <ChartFrame
+        {...frame}
+        frameRef={frameRef}
+        width={width}
+        height={COLUMNS_HEIGHT + 24}
+        label={label}
+      >
+        <ChartLegend
+          width={width}
+          items={labels.map((name, j) => ({
+            label: name,
+            className: barClass(j === 1)
+          }))}
+        />
+        <g transform="translate(0 24)">
+          <Columns
+            groups={groups}
+            scale={scale}
+            value={value}
+            digits={digits}
+            width={width}
+          />
+        </g>
+      </ChartFrame>
+    );
+  }
   const left = 20;
   const right = Math.max(
-    70,
+    56,
     ...rows.flatMap((row) =>
-      [row.before, row.after].map(
-        (v, i) => textWidth(`${labels[i]} ${formatValue(v, value)}`) + 20
+      row.pair.map(
+        (v, i) =>
+          textWidth(`${labels[i]} ${formatValue(v, value, digits)}`) + 20
       )
     )
   );
   const height = rows.length * GROUP + 30;
-  const x = (v: number) =>
-    left + (Math.max(0, v) / scale.max) * (WIDTH - left - right);
-  const label = rows
-    .map(
-      (row) =>
-        `${row.label}: ${labels[0]} ${formatValue(row.before, value)}, ${labels[1]} ${formatValue(row.after, value)}`
-    )
-    .join("; ");
+  const plot = Math.max(80, width - left - right);
+  const x = (v: number) => left + (v / scale.max) * plot;
+  const labelChars = charsThatFit(width - left * 2, 14);
   return (
-    <ChartFrame {...frame} height={height} label={label}>
+    <ChartFrame
+      {...frame}
+      frameRef={frameRef}
+      width={width}
+      height={height}
+      label={label}
+    >
       <ValueAxis
         scale={scale}
         x={x}
@@ -303,22 +320,20 @@ export function PairedBarChart({
       {rows.map((row, i) => {
         const y = i * GROUP + 4;
         return (
-          <g key={row.label}>
+          <g key={i}>
             <text x={left} y={y + 10} className="fill-gryt-muted text-[14px]">
-              {row.label}
+              {truncate(row.label, labelChars)}
             </text>
-            {[row.before, row.after].map((v, j) => (
-              <g key={labels[j]}>
-                <title>{`${row.label}, ${labels[j]}: ${formatValue(v, value)}`}</title>
+            {row.pair.map((v, j) => (
+              <g key={j}>
+                <title>{`${row.label}, ${labels[j]}: ${formatValue(v, value, digits)}`}</title>
                 <rect
                   x={left}
                   y={y + 18 + j * 26}
                   width={x(v) - left}
                   height={22}
                   rx={5}
-                  className={
-                    j ? "fill-gryt-accent" : "fill-gryt-muted opacity-45"
-                  }
+                  className={barClass(j === 1)}
                 />
                 <text
                   x={x(v) + 8}
@@ -334,7 +349,7 @@ export function PairedBarChart({
                     {labels[j]}
                   </tspan>
                   <tspan dx={6} className="fill-gryt-text">
-                    {formatValue(v, value)}
+                    {formatValue(v, value, digits)}
                   </tspan>
                 </text>
               </g>

@@ -1,8 +1,24 @@
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BarChart, PairedBarChart } from "./BarChart";
-import { formatValue, niceScale } from "./chartScale";
+import {
+  formatValue,
+  niceScale,
+  stepDecimals,
+  ticks,
+  wrapLabel
+} from "./chartScale";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const tickTexts = (container: HTMLElement) =>
+  [...container.querySelectorAll("text.text-\\[12px\\]")].map(
+    (t) => t.textContent
+  );
 
 const memory = [
   { label: "Electron", value: 448 },
@@ -58,17 +74,18 @@ describe("BarChart", () => {
     expect(order("ascending")).toEqual(["A: 1", "B: 2"]);
   });
 
-  it("draws columns when vertical", () => {
-    render(
+  it("draws bars sideways when horizontal", () => {
+    const { container } = render(
       <BarChart
         title="Startup"
         unit="s"
-        orientation="vertical"
+        orientation="horizontal"
         rows={[{ label: "Cold", value: 1.4 }]}
       />
     );
     expect(screen.getByText("1.4 s")).toBeInTheDocument();
-    expect(screen.getByText("Cold")).toBeInTheDocument();
+    expect(screen.getByText("Cold")).toHaveAttribute("text-anchor", "end");
+    expect(container.querySelector("tspan")).toBeNull();
   });
 
   it("stamps placeholder numbers on the chart, the caption and the name", () => {
@@ -95,7 +112,188 @@ describe("BarChart", () => {
   });
 });
 
+describe("BarChart with awkward data", () => {
+  it("gives ticks enough decimals to tell them apart", () => {
+    const { container } = render(
+      <BarChart
+        title="Update install"
+        unit="s"
+        rows={[
+          { label: "Old", value: 1.1 },
+          { label: "New", value: 0.8 }
+        ]}
+      />
+    );
+    const labels = tickTexts(container);
+    expect(labels).toEqual([
+      "0 s",
+      "0.25 s",
+      "0.5 s",
+      "0.75 s",
+      "1 s",
+      "1.25 s"
+    ]);
+    expect(screen.getByText("1.1 s")).toBeInTheDocument();
+    expect(screen.getByText("0.8 s")).toBeInTheDocument();
+  });
+
+  it("leaves out values that aren't finite, and draws negatives as zero", () => {
+    render(
+      <BarChart
+        title="t"
+        rows={[
+          { label: "a", value: Number.NaN },
+          { label: "b", value: Number.POSITIVE_INFINITY },
+          { label: "c", value: -20 },
+          { label: "d", value: 5, whisker: Number.NaN }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: c 0; d 5");
+  });
+
+  it("reads a reversed whisker pair low to high and fits it in the scale", () => {
+    const { container } = render(
+      <BarChart
+        title="t"
+        rows={[{ label: "a", value: 40, whisker: [130, 30] }]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: a 40 (30 to 130)");
+    expect(container.querySelector("g > title")).toHaveTextContent(
+      "a: 40 (30 to 130)"
+    );
+    expect(tickTexts(container).at(-1)).toBe("150");
+  });
+
+  it("names an empty chart by its title alone", () => {
+    render(<BarChart title="Nothing yet" rows={[]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("Nothing yet");
+  });
+
+  it("keys rows by position, so two with the same label both draw", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = render(
+      <BarChart
+        title="t"
+        rows={[
+          { label: "a", value: 1 },
+          { label: "a", value: 2 }
+        ]}
+      />
+    );
+    expect(container.querySelectorAll("rect")).toHaveLength(2);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("cuts a long row label with an ellipsis and keeps it whole in the title", () => {
+    const long = "A very long label that goes on and on past the side";
+    const { container } = render(
+      <BarChart
+        title="t"
+        orientation="horizontal"
+        rows={[{ label: long, value: 1 }]}
+      />
+    );
+    expect(screen.getByText(/…$/)).toBeInTheDocument();
+    expect(container.querySelector("g > title")).toHaveTextContent(long);
+  });
+
+  it("wraps column labels to two lines that fit their slot", () => {
+    const rows = Array.from({ length: 7 }, (_, i) => ({
+      label: `Discord (Electron) ${i}`,
+      value: i + 1
+    }));
+    const { container } = render(<BarChart title="t" rows={rows} />);
+    const labels = [...container.querySelectorAll("text")].filter((text) =>
+      text.querySelector("tspan")
+    );
+    expect(labels).toHaveLength(7);
+    for (const label of labels) {
+      const lines = [...label.querySelectorAll("tspan")].map(
+        (t) => t.textContent ?? ""
+      );
+      expect(lines.length).toBeLessThanOrEqual(2);
+      for (const line of lines) expect(line.length).toBeLessThanOrEqual(10);
+    }
+    expect(container.querySelector("g > title")).toHaveTextContent(
+      "Discord (Electron) 0: 1"
+    );
+  });
+
+  it("lays out at the container's own width on a narrow screen", () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class FakeObserver implements ResizeObserver {
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe() {
+          const entry = { contentRect: { width: 360 } } as ResizeObserverEntry;
+          this.callback([entry], this);
+        }
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    const { container } = render(<BarChart title="t" rows={memory} />);
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toMatch(
+      /^0 0 360 /
+    );
+  });
+});
+
 describe("PairedBarChart", () => {
+  it("leaves out a pair with a side that isn't finite", () => {
+    render(
+      <PairedBarChart
+        title="t"
+        rows={[
+          { label: "a", before: Number.NaN, after: 1 },
+          { label: "b", before: 2, after: 1 }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: b: Before 2, After 1"
+    );
+  });
+
+  it("draws each pair as two columns under a legend", () => {
+    const { container } = render(
+      <PairedBarChart
+        title="Memory"
+        unit="MB"
+        labels={["Gryt 1", "Gryt 2"]}
+        rows={[
+          { label: "Idle", before: 448, after: 56 },
+          { label: "In a call", before: 612, after: 88 }
+        ]}
+      />
+    );
+    const bars = [...container.querySelectorAll("g > title")].map(
+      (t) => t.textContent
+    );
+    expect(bars).toEqual([
+      "Idle, Gryt 1: 448 MB",
+      "Idle, Gryt 2: 56 MB",
+      "In a call, Gryt 1: 612 MB",
+      "In a call, Gryt 2: 88 MB"
+    ]);
+    expect(screen.getByText("Gryt 1")).toBeInTheDocument();
+    expect(screen.getByText("Gryt 2")).toBeInTheDocument();
+  });
+
+  it("writes the names beside the bars when horizontal", () => {
+    render(
+      <PairedBarChart
+        title="Memory"
+        orientation="horizontal"
+        rows={[{ label: "Idle", before: 448, after: 56 }]}
+      />
+    );
+    expect(screen.getAllByText("Before")).toHaveLength(1);
+    expect(screen.getByText("448")).toBeInTheDocument();
+  });
+
   it("names both sides of every pair", () => {
     render(
       <PairedBarChart
@@ -116,6 +314,28 @@ describe("chart scale and values", () => {
     expect(niceScale(56.25)).toEqual({ max: 60, step: 20 });
     expect(niceScale(448)).toEqual({ max: 500, step: 100 });
     expect(niceScale(0)).toEqual({ max: 1, step: 1 });
+  });
+
+  it("never rounds two ticks to the same label", () => {
+    for (const top of [1.2, 0.12, 3e-7, 7, 448, 123456]) {
+      const scale = niceScale(top);
+      const labels = ticks(scale).map((t) =>
+        formatValue(t, {}, stepDecimals(scale.step))
+      );
+      expect(new Set(labels).size).toBe(labels.length);
+    }
+    expect(niceScale(0.12)).toEqual({ max: 0.125, step: 0.025 });
+  });
+
+  it("wraps into two lines and ends the second with an ellipsis", () => {
+    expect(wrapLabel("Discord (Electron)", 10)).toEqual([
+      "Discord",
+      "(Electron)"
+    ]);
+    expect(wrapLabel("one two three four five", 7)).toEqual([
+      "one two",
+      "three…"
+    ]);
   });
 
   it("puts a unit after the number, with no space before a percent", () => {
