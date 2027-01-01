@@ -1056,7 +1056,9 @@ describe("LineChart", () => {
         ]}
       />
     );
-    expect(screen.getByRole("img")).toHaveAccessibleName("t: a: 0 1, 2 0");
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: 0 1, 2 \u22124"
+    );
   });
 
   it("keeps end labels apart when the lines finish close together", () => {
@@ -1077,7 +1079,7 @@ describe("LineChart", () => {
       .map((t) => Number(t.getAttribute("y")))
       .sort((a, b) => a - b);
     for (let i = 1; i < ys.length; i++)
-      expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(16);
+      expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(30);
   });
 
   it("fills under the lines with area, and renders on the server", () => {
@@ -1085,5 +1087,252 @@ describe("LineChart", () => {
       <LineChart title="t" area series={memoryLines} />
     );
     expect(html.match(/<path/g)).toHaveLength(2);
+  });
+
+  const endLabels = (container: HTMLElement) =>
+    [...container.querySelectorAll("text")].filter((t) =>
+      t.querySelector("tspan")
+    );
+  const xTickText = (container: HTMLElement) =>
+    [...container.querySelectorAll('text[y="250"]')].map((t) => t.textContent);
+
+  it("writes date ticks as dates and hands a formatX a Date", () => {
+    const days = [1, 2, 3].map((d) => ({
+      x: new Date(Date.UTC(2027, 0, d)),
+      y: d
+    }));
+    const { container, rerender } = render(
+      <LineChart title="t" series={[{ label: "a", points: days }]} />
+    );
+    expect(xTickText(container)).toEqual(["Jan 1", "Jan 2", "Jan 3"]);
+    rerender(
+      <LineChart
+        title="t"
+        formatX={(x) => (x as Date).toISOString().slice(0, 10)}
+        series={[{ label: "a", points: days }]}
+      />
+    );
+    expect(xTickText(container)).toEqual([
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03"
+    ]);
+  });
+
+  it("thins x ticks to fit and keeps the last one", () => {
+    atWidth(320);
+    const points = Array.from({ length: 40 }, (_, i) => ({ x: i, y: i }));
+    const { container } = render(
+      <LineChart title="t" series={[{ label: "a", points }]} />
+    );
+    const shown = xTickText(container);
+    expect(shown.length).toBeLessThan(40);
+    expect(shown.length).toBeGreaterThan(1);
+    expect(shown.at(-1)).toBe("39");
+  });
+
+  it("sorts points by x, so the end label is the rightmost point", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={[
+          {
+            label: "a",
+            points: [
+              { x: 2, y: 30 },
+              { x: 0, y: 10 },
+              { x: 1, y: 20 }
+            ]
+          }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: 0 10, 1 20, 2 30"
+    );
+    expect(endLabels(container)[0]).toHaveTextContent("a30");
+    const xs = (
+      container.querySelector("polyline")?.getAttribute("points") ?? ""
+    )
+      .split(" ")
+      .map((p) => Number(p.split(",")[0]));
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+  });
+
+  it("breaks the line at a value that isn't finite", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={[
+          {
+            label: "a",
+            points: [0, 1, 2, 3, 4].map((x) => ({
+              x,
+              y: x === 2 ? Number.NaN : x + 1
+            }))
+          }
+        ]}
+      />
+    );
+    const lines = container.querySelectorAll("polyline");
+    expect(lines).toHaveLength(2);
+    expect(lines[0].getAttribute("points")?.split(" ")).toHaveLength(2);
+  });
+
+  it("draws a dashed leader from a line that ends early to its label", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={[
+          { label: "long", points: [0, 1, 2].map((x) => ({ x, y: 5 })) },
+          { label: "short", points: [0, 1].map((x) => ({ x, y: 9 })) }
+        ]}
+      />
+    );
+    const leaders = container.querySelectorAll("line[stroke-dasharray]");
+    expect(leaders).toHaveLength(1);
+    expect(Number(leaders[0].getAttribute("x1"))).toBeLessThan(
+      Number(leaders[0].getAttribute("x2"))
+    );
+  });
+
+  it("writes the real value in text while drawing it at the edge", () => {
+    render(
+      <LineChart
+        title="t"
+        series={[
+          {
+            label: "a",
+            points: [
+              { x: 0, y: -4 },
+              { x: 1, y: 1.7e308 }
+            ]
+          }
+        ]}
+      />
+    );
+    const name = screen.getByRole("img").getAttribute("aria-label") ?? "";
+    expect(name).toContain("0 \u22124");
+    expect(name).not.toContain("1e+300");
+    expect(name).toMatch(/170,000/);
+  });
+
+  it("survives x values at the ends of what a number can hold", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        band={{ from: -1e308, to: 1e308 }}
+        series={[
+          {
+            label: "a",
+            points: [
+              { x: -1e308, y: 1 },
+              { x: 1e308, y: 2 }
+            ]
+          }
+        ]}
+      />
+    );
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("leaves out points whose x is a different kind from the first", () => {
+    render(
+      <LineChart
+        title="t"
+        series={[
+          {
+            label: "a",
+            points: [
+              { x: 0, y: 1 },
+              { x: new Date(Date.UTC(2027, 0, 1)), y: 2 },
+              { x: 1, y: 3 }
+            ]
+          }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: a: 0 1, 1 3");
+  });
+
+  it("keeps every end label on the canvas when there are many lines", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={Array.from({ length: 12 }, (_, i) => ({
+          label: `s${String(i)}`,
+          points: [
+            { x: 0, y: 1 },
+            { x: 1, y: 1 }
+          ]
+        }))}
+      />
+    );
+    const ys = endLabels(container)
+      .map((t) => Number(t.getAttribute("y")))
+      .sort((a, b) => a - b);
+    expect(ys).toHaveLength(12);
+    expect(ys[0]).toBeGreaterThanOrEqual(16);
+    expect(ys.at(-1)).toBeLessThanOrEqual(232);
+    for (let i = 1; i < ys.length; i++)
+      expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(14);
+  });
+
+  it("pushes end labels back up when they'd run off the bottom", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={["a", "b", "c"].map((label) => ({
+          label,
+          points: [
+            { x: 0, y: 100 },
+            { x: 1, y: 0 }
+          ]
+        }))}
+      />
+    );
+    const ys = endLabels(container)
+      .map((t) => Number(t.getAttribute("y")))
+      .sort((a, b) => a - b);
+    expect(ys).toEqual([172, 202, 232]);
+  });
+
+  it("clips a band to the data and skips one outside it", () => {
+    const points = [10, 20, 30].map((x) => ({ x, y: x }));
+    const { container, rerender } = render(
+      <LineChart
+        title="t"
+        band={{ from: 0, to: 20 }}
+        series={[{ label: "a", points }]}
+      />
+    );
+    const rect = container.querySelector("rect.opacity-10");
+    const firstDot = container.querySelector("circle");
+    expect(rect?.getAttribute("x")).toBe(firstDot?.getAttribute("cx"));
+    rerender(
+      <LineChart
+        title="t"
+        band={{ from: 40, to: 50 }}
+        series={[{ label: "a", points }]}
+      />
+    );
+    expect(container.querySelector("rect.opacity-10")).toBeNull();
+    rerender(
+      <LineChart
+        title="t"
+        band={{ from: 0, to: 50 }}
+        series={[{ label: "a", points: [{ x: 10, y: 1 }] }]}
+      />
+    );
+    expect(container.querySelector("rect.opacity-10")).toBeNull();
+  });
+
+  it("draws the highlighted line thicker, and no fill without area", () => {
+    const { container } = render(<LineChart title="t" series={memoryLines} />);
+    const widths = [...container.querySelectorAll("polyline")].map((p) =>
+      p.getAttribute("stroke-width")
+    );
+    expect(widths).toEqual(["1.5", "2.5"]);
+    expect(container.querySelector("path")).toBeNull();
   });
 });

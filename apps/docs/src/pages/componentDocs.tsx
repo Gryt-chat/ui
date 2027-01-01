@@ -1033,13 +1033,13 @@ export function ComponentPreview({
         <div className="w-full max-w-2xl">
           <LineChart
             placeholder
-            title="Voice latency by region"
+            title="Latency by stream"
             unit="ms"
             formatX={(x) => `Week ${x}`}
             series={[
-              { label: "Frankfurt", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [38, 35, 33, 31][i] })) },
-              { label: "Stockholm", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [24, 22, 20, 18][i] })) },
-              { label: "Virginia", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [52, 49, 47, 44][i] })) }
+              { label: "Voice", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [38, 35, 33, 31][i] })) },
+              { label: "Video", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [24, 22, 20, 18][i] })) },
+              { label: "Screen share", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [52, 49, 47, 44][i] })) }
             ]}
           />
         </div>

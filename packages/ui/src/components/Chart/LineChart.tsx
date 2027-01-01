@@ -21,17 +21,18 @@ export type LineChartX = number | Date;
 
 export interface LineChartSeries {
   label: string;
-  /** In x order. A point whose y isn't finite is left out, and a negative y is drawn as 0. */
+  /** Any order; they're sorted by x. A y that isn't finite breaks the line there. A negative y is drawn at 0 but written as it is. */
   points: ReadonlyArray<{ x: LineChartX; y: number }>;
   /** Drawn in the accent, with the other series in grey. */
   highlight?: boolean;
 }
 
 export interface LineChartProps extends ChartFrameProps, ChartValueFormat {
+  /** With nothing highlighted, the first five take the chart colours and the rest share one grey. */
   series: LineChartSeries[];
   /** Fills under each line. */
   area?: boolean;
-  /** Writes an x value. Dates default to "Jan 5", numbers to plain digits. */
+  /** Writes an x value. Dates default to "Jan 5", numbers to plain digits. Points whose x isn't the same kind as the first one are left out. */
   formatX?: (x: LineChartX) => string;
   /** A shaded stretch of the x axis, such as the week a change shipped. */
   band?: { from: LineChartX; to: LineChartX; label?: string };
@@ -41,8 +42,41 @@ const HEIGHT = 260;
 const TOP = 16;
 const BOTTOM = HEIGHT - 28;
 const GAP = 30;
+const X_LIMIT = 1e300;
 
-const xNumber = (x: LineChartX) => (x instanceof Date ? x.getTime() : x);
+interface Point {
+  x: number;
+  y: number;
+  value: number;
+  raw: LineChartX;
+}
+
+function xNumber(x: LineChartX): number {
+  const n = x instanceof Date ? x.getTime() : x;
+  return Number.isFinite(n)
+    ? Math.max(-X_LIMIT, Math.min(X_LIMIT, n))
+    : Number.NaN;
+}
+
+function runsOf(line: LineChartSeries, dates: boolean): Point[][] {
+  const sorted = line.points
+    .filter(
+      (p) => p.x instanceof Date === dates && Number.isFinite(xNumber(p.x))
+    )
+    .map((p) => ({ raw: p.x, x: xNumber(p.x), value: p.y }))
+    .sort((a, b) => a.x - b.x);
+  let run: Point[] = [];
+  const runs = [run];
+  for (const p of sorted) {
+    const y = cleanValue(p.value);
+    if (y !== undefined) run.push({ ...p, y });
+    else if (run.length) {
+      run = [];
+      runs.push(run);
+    }
+  }
+  return runs.filter((r) => r.length > 0);
+}
 
 function defaultX(x: LineChartX): string {
   if (x instanceof Date)
@@ -55,17 +89,19 @@ function defaultX(x: LineChartX): string {
 }
 
 function spreadApart(ys: number[]): number[] {
+  const gap =
+    ys.length > 1 ? Math.min(GAP, (BOTTOM - TOP) / (ys.length - 1)) : GAP;
   const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
   const out = [...ys];
   let last = -Infinity;
   for (const { y, i } of order) {
-    out[i] = Math.max(y, last + GAP);
+    out[i] = Math.max(y, last + gap);
     last = out[i];
   }
   const overflow = last - BOTTOM;
   if (overflow > 0)
     order.forEach(({ i }, rank) => {
-      out[i] = Math.max(TOP + rank * GAP, out[i] - overflow);
+      out[i] = Math.max(TOP + rank * gap, out[i] - overflow);
     });
   return out;
 }
@@ -82,17 +118,16 @@ export function LineChart({
 }: LineChartProps) {
   const [frameRef, width] = useChartWidth();
   const value = { unit, format };
+  const dates =
+    given
+      .flatMap((line) => line.points)
+      .find((p) => Number.isFinite(xNumber(p.x)))?.x instanceof Date;
+  const toX = (v: number): LineChartX => (dates ? new Date(v) : v);
   const series = given
-    .map((line) => ({
-      ...line,
-      points: line.points.flatMap((p) => {
-        const y = cleanValue(p.y);
-        const x = xNumber(p.x);
-        return y === undefined || !Number.isFinite(x)
-          ? []
-          : [{ x, y, raw: p.x }];
-      })
-    }))
+    .map((line) => {
+      const runs = runsOf(line, dates);
+      return { ...line, runs, points: runs.flat() };
+    })
     .filter((line) => line.points.length > 0);
   const all = series.flatMap((line) => line.points);
   const scale = niceScale(Math.max(0, ...all.map((p) => p.y)));
@@ -113,7 +148,7 @@ export function LineChart({
   const left = Math.max(36, ...yLabels.map((text) => textWidth(text, 12) + 12));
   const ends = series.map((line) => {
     const last = line.points[line.points.length - 1];
-    return `${line.label} ${formatValue(last.y, value, digits)}`;
+    return `${line.label} ${formatValue(last.value, value, digits)}`;
   });
   const right = Math.min(
     width * 0.32,
@@ -127,7 +162,7 @@ export function LineChart({
   const y = (v: number) => BOTTOM - (v / scale.max) * (BOTTOM - TOP);
 
   const xLabelWidth =
-    Math.max(...xs.map((v) => textWidth(formatX(v), 12)), 1) + 12;
+    Math.max(...xs.map((v) => textWidth(formatX(toX(v)), 12)), 1) + 12;
   const every = Math.max(
     1,
     Math.ceil((xLabelWidth * xs.length) / Math.max(1, width - left - right))
@@ -149,11 +184,17 @@ export function LineChart({
   const label = series
     .map(
       (line) =>
-        `${line.label}: ${line.points.map((p) => `${formatX(p.raw)} ${formatValue(p.y, value, digits)}`).join(", ")}`
+        `${line.label}: ${line.points.map((p) => `${formatX(p.raw)} ${formatValue(p.value, value, digits)}`).join(", ")}`
     )
     .join("; ");
-  const bandX =
-    band && [x(xNumber(band.from)), x(xNumber(band.to))].sort((a, b) => a - b);
+  let bandX: [number, number] | undefined;
+  if (band && highX > lowX) {
+    const [from, to] = [xNumber(band.from), xNumber(band.to)].sort(
+      (a, b) => a - b
+    );
+    if (from <= highX && to >= lowX)
+      bandX = [x(Math.max(from, lowX)), x(Math.min(to, highX))];
+  }
 
   return (
     <ChartFrame
@@ -163,24 +204,21 @@ export function LineChart({
       height={HEIGHT}
       label={label}
     >
-      {bandX && Number.isFinite(bandX[0]) && Number.isFinite(bandX[1]) && (
+      {band && bandX && (
         <g>
           <title>
-            {band?.label ?? `${formatX(band.from)} to ${formatX(band.to)}`}
+            {band.label ?? `${formatX(band.from)} to ${formatX(band.to)}`}
           </title>
           <rect
-            x={Math.max(left, bandX[0])}
+            x={bandX[0]}
             y={TOP}
-            width={Math.max(
-              2,
-              Math.min(width - right, bandX[1]) - Math.max(left, bandX[0])
-            )}
+            width={Math.max(2, bandX[1] - bandX[0])}
             height={BOTTOM - TOP}
             className="fill-gryt-muted opacity-10"
           />
-          {band?.label && (
+          {band.label && (
             <text
-              x={Math.max(left, bandX[0]) + 6}
+              x={bandX[0] + 6}
               y={TOP + 14}
               className="fill-gryt-muted text-[12px]"
             >
@@ -220,34 +258,52 @@ export function LineChart({
           textAnchor={anchor(i)}
           className="fill-gryt-muted text-[12px] tabular-nums"
         >
-          {formatX(v)}
+          {formatX(toX(v))}
         </text>
       ))}
       {series.map((line, i) => {
         const stroke = color(line, i);
-        const path = line.points.map(
-          (p) => `${x(p.x).toFixed(2)},${y(p.y).toFixed(2)}`
+        const paths = line.runs.map((run) =>
+          run.map((p) => `${x(p.x).toFixed(2)},${y(p.y).toFixed(2)}`)
         );
         const last = line.points[line.points.length - 1];
-        const lastText = formatValue(last.y, value, digits);
+        const lastText = formatValue(last.value, value, digits);
         const withValue = line.label.length + lastText.length + 1 <= endChars;
+        const endX = x(last.x);
         return (
           <g key={i}>
-            {area && path.length > 1 && (
-              <path
-                d={`M${path.join("L")}L${x(last.x).toFixed(2)},${BOTTOM}L${x(line.points[0].x).toFixed(2)},${BOTTOM}Z`}
-                fill={stroke}
-                opacity={0.12}
-              />
-            )}
-            {path.length > 1 && (
-              <polyline
-                points={path.join(" ")}
-                fill="none"
+            {paths.map((path, j) => {
+              if (path.length < 2) return null;
+              const run = line.runs[j];
+              return (
+                <g key={j}>
+                  {area && (
+                    <path
+                      d={`M${path.join("L")}L${x(run[run.length - 1].x).toFixed(2)},${BOTTOM}L${x(run[0].x).toFixed(2)},${BOTTOM}Z`}
+                      fill={stroke}
+                      opacity={0.12}
+                    />
+                  )}
+                  <polyline
+                    points={path.join(" ")}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={line.highlight || !anyHighlight ? 2.5 : 1.5}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                </g>
+              );
+            })}
+            {endX < width - right - 1 && (
+              <line
+                x1={endX + 6}
+                y1={y(last.y)}
+                x2={width - right + 6}
+                y2={endYs[i]}
                 stroke={stroke}
-                strokeWidth={line.highlight || !anyHighlight ? 2.5 : 1.5}
-                strokeLinejoin="round"
-                strokeLinecap="round"
+                strokeDasharray="2 3"
+                opacity={0.6}
               />
             )}
             {line.points.map((p, j) => (
@@ -258,7 +314,7 @@ export function LineChart({
                 r={j === line.points.length - 1 ? 3.5 : 2.5}
                 fill={stroke}
               >
-                <title>{`${line.label}, ${formatX(p.raw)}: ${formatValue(p.y, value, digits)}`}</title>
+                <title>{`${line.label}, ${formatX(p.raw)}: ${formatValue(p.value, value, digits)}`}</title>
               </circle>
             ))}
             <text
