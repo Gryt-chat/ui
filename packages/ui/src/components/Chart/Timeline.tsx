@@ -6,6 +6,7 @@ import {
   charsThatFit,
   cleanValue,
   formatValue,
+  LIMIT,
   niceScale,
   textWidth,
   truncate,
@@ -16,7 +17,7 @@ import { useChartWidth } from "./useChartWidth";
 
 export interface TimelineRow {
   label: string;
-  /** From the start of whatever is measured, zero or more. A row where either end isn't finite is left out, and reversed ends are swapped. */
+  /** From the start of whatever is measured. A row where either end isn't finite is left out, reversed ends are swapped, and a negative end is drawn at 0 but written as it is. */
   start: number;
   end: number;
   /** Drawn in the accent, with the rest in grey. With none highlighted every span is accent. */
@@ -41,15 +42,18 @@ export function Timeline({
   const [frameRef, width] = useChartWidth();
   const value = { unit, format };
   const rows = given.flatMap((row) => {
-    const a = cleanValue(row.start);
-    const b = cleanValue(row.end);
-    if (a === undefined || b === undefined) return [];
+    if (!Number.isFinite(row.start) || !Number.isFinite(row.end)) return [];
+    const [from, to] = [row.start, row.end]
+      .map((v) => Math.max(-LIMIT, Math.min(LIMIT, v)))
+      .sort((p, q) => p - q);
     return [
       {
         label: row.label,
         highlight: row.highlight,
-        start: Math.min(a, b),
-        end: Math.max(a, b)
+        start: cleanValue(from) ?? 0,
+        end: cleanValue(to) ?? 0,
+        from,
+        to
       }
     ];
   });
@@ -57,7 +61,7 @@ export function Timeline({
   const digits = valueDigits(scale);
   const text = (v: number) => formatValue(v, value, digits);
   const span = (row: (typeof rows)[number]) =>
-    `${formatValue(row.start, { format }, digits)} to ${text(row.end)} (${text(row.end - row.start)})`;
+    `${formatValue(row.from, { format }, digits)} to ${text(row.to)} (${text(row.to - row.from)})`;
   const anyHighlight = rows.some((row) => row.highlight);
   const strong = (row: (typeof rows)[number]) =>
     !anyHighlight || Boolean(row.highlight);
@@ -71,7 +75,7 @@ export function Timeline({
   const labelChars = charsThatFit(left - 14, 14);
   const right = Math.max(
     48,
-    ...rows.map((row) => textWidth(text(row.end - row.start)) + 16)
+    ...rows.map((row) => textWidth(text(row.to - row.from)) + 16)
   );
   const height = rows.length * ROW + 30;
   const plot = Math.max(80, width - left - right);
@@ -130,7 +134,7 @@ export function Timeline({
               dominantBaseline="middle"
               className="fill-gryt-text text-[13px] tabular-nums"
             >
-              {text(row.end - row.start)}
+              {text(row.to - row.from)}
             </text>
           </g>
         );

@@ -2725,6 +2725,32 @@ describe("Timeline", () => {
     expect(Number(spans(container)[1].getAttribute("width"))).toBe(2);
   });
 
+  it("writes a negative start as it is and draws it from 0", () => {
+    const { container } = render(
+      <Timeline
+        title="t"
+        rows={[
+          { label: "a", start: -20, end: 30 },
+          { label: "b", start: 0, end: 30 }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: \u221220 to 30 (50); b: 0 to 30 (30)"
+    );
+    const [a, b] = spans(container);
+    expect(a.getAttribute("x")).toBe(b.getAttribute("x"));
+    expect(a.getAttribute("width")).toBe(b.getAttribute("width"));
+    expect(screen.getByText("50")).toBeInTheDocument();
+  });
+
+  it("survives ends at the limits of a number", () => {
+    const { container } = render(
+      <Timeline title="t" rows={[{ label: "a", start: -1e308, end: 1e308 }]} />
+    );
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity|\u221e/);
+  });
+
   it("renders on the server", () => {
     expect(renderToString(<Timeline title="t" rows={rows} />)).toContain(
       "<rect"
