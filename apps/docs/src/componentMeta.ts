@@ -1108,7 +1108,7 @@ function LayoutPicker() {
     slug: "stat-tile",
     name: "StatTile",
     description:
-      "One number with its label. Give it the old number and it writes \"448 → 56 MB\" and works out the change as \"88% lower\", green or red depending on which way is better.",
+      "One number with its label. Give it the old number and it writes \"448 → 56 MB\" and works out the change as \"88% lower\", green with a check or red with a warning depending on which way is better.",
     importName: "StatTile",
     preview: "stat-tile",
     code: `import { StatTile } from "@gryt/ui";

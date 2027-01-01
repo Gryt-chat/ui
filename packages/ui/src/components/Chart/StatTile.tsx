@@ -1,3 +1,4 @@
+import { PiCheckCircleFill, PiWarningCircleFill } from "../../icons/icons";
 import { cn } from "../utils/cn";
 import { formatValue, PLACEHOLDER_TEXT } from "./chartScale";
 import type { ChartValueFormat } from "./chartScale";
@@ -9,7 +10,7 @@ export interface StatTileProps extends ChartValueFormat {
   value: number;
   /** The old number. Adds "448 → 56 MB" under the value and works out the change. */
   before?: number;
-  /** Which way is good. Colours the change green or red and says better or worse to screen readers; without it the change stays grey. */
+  /** Which way is good. Marks the change green with a check or red with a warning, and says better or worse to screen readers; without it the change stays grey. */
   better?: "lower" | "higher";
   /** Replaces the worked-out change, as in "84% smaller". */
   delta?: string;
@@ -61,10 +62,19 @@ export function StatTile({
   let verdict: string | undefined;
   if (good !== undefined) verdict = good ? "better" : "worse";
   const withUnit = (v: number) => formatValue(v, { unit, format });
+  const against =
+    deltaText !== undefined && (delta !== undefined || p !== 0)
+      ? "than"
+      : "from";
+  const compared = [
+    deltaText,
+    old !== undefined && `${against} ${withUnit(old)}`
+  ]
+    .filter(Boolean)
+    .join(" ");
   const said = [
     `${label}: ${finite ? withUnit(value) : "no data"}`,
-    deltaText,
-    old !== undefined && `from ${withUnit(old)}`,
+    compared,
     verdict
   ]
     .filter(Boolean)
@@ -108,6 +118,18 @@ export function StatTile({
               good === false && "text-gryt-danger-11"
             )}
           >
+            {good === true && (
+              <PiCheckCircleFill
+                aria-hidden
+                className="mr-1 inline align-[-0.125em]"
+              />
+            )}
+            {good === false && (
+              <PiWarningCircleFill
+                aria-hidden
+                className="mr-1 inline align-[-0.125em]"
+              />
+            )}
             {deltaText}
           </span>
         )}
