@@ -290,6 +290,11 @@ export type {
   LineChartX
 } from "./components/Chart/LineChart";
 export { Sparkline } from "./components/Chart/Sparkline";
+export { StackedBarChart } from "./components/Chart/StackedBarChart";
+export type {
+  StackedBarChartProps,
+  StackedBarChartRow
+} from "./components/Chart/StackedBarChart";
 export type { SparklineProps } from "./components/Chart/Sparkline";
 export { StatTile } from "./components/Chart/StatTile";
 export type { StatTileProps } from "./components/Chart/StatTile";

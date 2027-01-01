@@ -87,7 +87,9 @@ export interface ComponentDoc {
     | "sparkline-area"
     | "line-chart"
     | "line-chart-dates"
-    | "line-chart-series";
+    | "line-chart-series"
+    | "stacked-bar-chart"
+    | "stacked-bar-chart-percent";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -148,7 +150,8 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "PieChart", slug: "pie-chart" },
       { name: "StatTile", slug: "stat-tile" },
       { name: "Sparkline", slug: "sparkline" },
-      { name: "LineChart", slug: "line-chart" }
+      { name: "LineChart", slug: "line-chart" },
+      { name: "StackedBarChart", slug: "stacked-bar-chart" }
     ]
   },
   {
@@ -1229,6 +1232,48 @@ function LayoutPicker() {
     { label: "Voice", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [38, 35, 33, 31][i] })) },
     { label: "Video", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [24, 22, 20, 18][i] })) },
     { label: "Screen share", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [52, 49, 47, 44][i] })) }
+  ]}
+/>`
+      }
+    ]
+  },
+  {
+    slug: "stacked-bar-chart",
+    name: "StackedBarChart",
+    description:
+      "Parts of a whole for each row, stacked in one bar, with the total on top. Each part takes a chart colour, named in a legend above.",
+    importName: "StackedBarChart",
+    preview: "stacked-bar-chart",
+    code: `import { StackedBarChart } from "@gryt/ui";
+
+<StackedBarChart
+  figure={3}
+  title="Messages by type"
+  caption="One server, four weeks."
+  series={["Text", "Images", "Voice notes"]}
+  rows={[
+    { label: "Week 1", values: [1240, 310, 80] },
+    { label: "Week 2", values: [1380, 290, 95] },
+    { label: "Week 3", values: [1510, 360, 120] },
+    { label: "Week 4", values: [1460, 420, 150] }
+  ]}
+/>`,
+    examples: [
+      {
+        title: "Shares, sideways",
+        note: "percent draws every bar as 100% and each part as its share. The real values stay in each part's title and the accessible name.",
+        preview: "stacked-bar-chart-percent",
+        code: `<StackedBarChart
+  placeholder
+  percent
+  orientation="horizontal"
+  title="Where a call's bandwidth goes"
+  unit="kbps"
+  series={["Audio", "Video", "Control"]}
+  rows={[
+    { label: "Voice call", values: [64, 0, 6] },
+    { label: "Video call", values: [64, 1800, 20] },
+    { label: "Screen share", values: [64, 4200, 30] }
   ]}
 />`
       }

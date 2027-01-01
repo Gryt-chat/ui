@@ -40,6 +40,7 @@
   "/components/stat-tile": { "date": "2027-01-01", "label": "New" },
   "/components/sparkline": { "date": "2027-01-01", "label": "New" },
   "/components/line-chart": { "date": "2027-01-01", "label": "New" },
+  "/components/stacked-bar-chart": { "date": "2027-01-01", "label": "New" },
   "/components/list-group": { "date": "2026-11-18", "label": "New" },
   "/components/steps": { "date": "2026-11-18", "label": "New" },
   "/components/navigation-menu": { "date": "2026-08-11", "label": "New" },

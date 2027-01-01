@@ -5,14 +5,17 @@ import {
   formatValue,
   textWidth,
   tickLabels,
+  LEGEND_ROW,
+  legendLayout,
   ticks,
-  truncate,
   wrapLabel
 } from "./chartScale";
 import type { ChartValueFormat, Scale } from "./chartScale";
 
 export interface ColumnBar {
   value: number;
+  /** Written above the bar instead of value, when the drawing is clamped. */
+  shown?: number;
   range?: readonly [number, number];
   className: string;
   title: string;
@@ -42,7 +45,6 @@ export function Columns({
   width: number;
   top?: number;
 }) {
-  const labels = tickLabels(scale, value);
   const left = columnsLeft(scale, value);
   const bottom = COLUMNS_HEIGHT - 50;
   const slot = (width - left - 8) / Math.max(1, groups.length);
@@ -54,33 +56,16 @@ export function Columns({
   const maxChars = charsThatFit(slot - 6);
   const y = (v: number) => bottom - (v / scale.max) * (bottom - top);
   const room = perGroup === 1 ? slot - 6 : barWidth + GAP;
-  const values = groups.flatMap((group) => group.bars.map((bar) => bar.value));
+  const values = groups.flatMap((group) =>
+    group.bars.map((bar) => bar.shown ?? bar.value)
+  );
   const fits = (format: ChartValueFormat) =>
     values.every((v) => textWidth(formatValue(v, format, digits)) <= room);
   const shown = [value, { format: value.format }].find(fits);
   const valueText = (v: number) => (shown ? formatValue(v, shown, digits) : "");
   return (
     <g>
-      {ticks(scale).map((t, i) => (
-        <g key={i}>
-          <line
-            x1={left}
-            x2={width - 8}
-            y1={y(t)}
-            y2={y(t)}
-            className="stroke-gryt-border"
-          />
-          <text
-            x={left - 8}
-            y={y(t)}
-            textAnchor="end"
-            dominantBaseline="middle"
-            className="fill-gryt-muted text-[12px] tabular-nums"
-          >
-            {labels[i]}
-          </text>
-        </g>
-      ))}
+      <ColumnGrid scale={scale} value={value} width={width} y={y} />
       {groups.map((group, i) => {
         const cx = left + slot * (i + 0.5);
         const start = cx - (group.bars.length * (barWidth + GAP) - GAP) / 2;
@@ -89,7 +74,7 @@ export function Columns({
             {group.bars.map((bar, j) => {
               const mid = start + j * (barWidth + GAP) + barWidth / 2;
               const range = bar.range;
-              const label = valueText(bar.value);
+              const label = valueText(bar.shown ?? bar.value);
               return (
                 <g key={j}>
                   <title>{bar.title}</title>
@@ -160,41 +145,80 @@ export function Columns({
   );
 }
 
+/** Value gridlines and their labels for a columns chart. */
+export function ColumnGrid({
+  scale,
+  value,
+  width,
+  y
+}: {
+  scale: Scale;
+  value: ChartValueFormat;
+  width: number;
+  y: (value: number) => number;
+}) {
+  const labels = tickLabels(scale, value);
+  const left = columnsLeft(scale, value);
+  return (
+    <g>
+      {ticks(scale).map((t, i) => (
+        <g key={i}>
+          <line
+            x1={left}
+            x2={width - 8}
+            y1={y(t)}
+            y2={y(t)}
+            className="stroke-gryt-border"
+          />
+          <text
+            x={left - 8}
+            y={y(t)}
+            textAnchor="end"
+            dominantBaseline="middle"
+            className="fill-gryt-muted text-[12px] tabular-nums"
+          >
+            {labels[i]}
+          </text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** Swatches and names in one row above a chart, for series the labels don't already name. */
 export function ChartLegend({
   items,
   left = 0,
   width
 }: {
-  items: Array<{ label: string; className: string }>;
+  items: Array<{ label: string; className?: string; color?: string }>;
   left?: number;
   width: number;
 }) {
-  const maxChars = charsThatFit(
-    (width - left) / Math.max(1, items.length) - 24
-  );
-  const texts = items.map((item) => truncate(item.label, maxChars));
-  const starts = texts.map((_, i) =>
-    texts.slice(0, i).reduce((sum, text) => sum + 24 + textWidth(text), left)
+  const spots = legendLayout(
+    items.map((item) => item.label),
+    left,
+    width
   );
   return (
     <g>
       {items.map((item, i) => {
-        const text = texts[i];
-        const at = starts[i];
+        const { text, x: at, row } = spots[i];
+        const top = row * LEGEND_ROW;
         return (
           <g key={i}>
             <rect
               x={at}
-              y={2}
+              y={top + 2}
               width={12}
               height={12}
               rx={3}
+              fill={item.color}
               className={item.className}
             />
             <text
               x={at + 18}
-              y={8}
+              y={top + 8}
               dominantBaseline="middle"
               className="fill-gryt-muted text-[13px]"
             >

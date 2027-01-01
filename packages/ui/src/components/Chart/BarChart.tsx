@@ -9,6 +9,7 @@ import {
   columnsLeft,
   COLUMNS_HEIGHT,
   formatValue,
+  legendHeight,
   niceScale,
   textWidth,
   truncate,
@@ -19,7 +20,7 @@ import { useChartWidth } from "./useChartWidth";
 
 export interface BarChartRow {
   label: string;
-  /** Zero or more. A negative value is drawn and written as 0, and a row whose value isn't finite is left out. */
+  /** Zero or more. A negative value is drawn at 0 but written as it is, and a row whose value isn't finite is left out. */
   value: number;
   /** A whisker over the bar: one number runs from the value to it (a p95), a pair is a low to high range. */
   whisker?: number | readonly [number, number];
@@ -37,6 +38,7 @@ export interface BarChartProps extends ChartFrameProps, ChartValueFormat {
 interface Row {
   label: string;
   value: number;
+  real: number;
   range?: [number, number];
   highlight?: boolean;
 }
@@ -61,7 +63,15 @@ function clean(rows: BarChartRow[]): Row[] {
     const value = cleanValue(row.value);
     if (value === undefined) return [];
     const range = whiskerRange(value, row.whisker);
-    return [{ label: row.label, value, range, highlight: row.highlight }];
+    return [
+      {
+        label: row.label,
+        value,
+        real: row.value,
+        range,
+        highlight: row.highlight
+      }
+    ];
   });
 }
 
@@ -69,7 +79,7 @@ function rowText(row: Row, value: ChartValueFormat, digits: number): string {
   const spread = row.range
     ? ` (${formatValue(row.range[0], value, digits)} to ${formatValue(row.range[1], value, digits)})`
     : "";
-  return `${formatValue(row.value, value, digits)}${spread}`;
+  return `${formatValue(row.real, value, digits)}${spread}`;
 }
 
 const barClass = (strong: boolean) =>
@@ -110,6 +120,7 @@ export function BarChart({
       bars: [
         {
           value: row.value,
+          shown: row.real,
           range: row.range,
           className: barClass(strong(row)),
           title: `${row.label}: ${rowText(row, value, digits)}`
@@ -137,7 +148,7 @@ export function BarChart({
   const labelChars = charsThatFit(left - 14, 14);
   const right = Math.max(
     56,
-    ...rows.map((row) => textWidth(formatValue(row.value, value, digits)) + 16)
+    ...rows.map((row) => textWidth(formatValue(row.real, value, digits)) + 16)
   );
   const height = rows.length * ROW + 30;
   const plot = Math.max(80, width - left - right);
@@ -204,7 +215,7 @@ export function BarChart({
               dominantBaseline="middle"
               className="fill-gryt-text text-[13px] tabular-nums"
             >
-              {formatValue(row.value, value, digits)}
+              {formatValue(row.real, value, digits)}
             </text>
           </g>
         );
@@ -243,23 +254,32 @@ export function PairedBarChart({
     const after = cleanValue(row.after);
     return before === undefined || after === undefined
       ? []
-      : [{ label: row.label, pair: [before, after] }];
+      : [
+          {
+            label: row.label,
+            pair: [before, after],
+            real: [row.before, row.after]
+          }
+        ];
   });
   const scale = niceScale(Math.max(0, ...rows.flatMap((row) => row.pair)));
   const digits = valueDigits(scale);
   const label = rows
     .map(
       (row) =>
-        `${row.label}: ${labels[0]} ${formatValue(row.pair[0], value, digits)}, ${labels[1]} ${formatValue(row.pair[1], value, digits)}`
+        `${row.label}: ${labels[0]} ${formatValue(row.real[0], value, digits)}, ${labels[1]} ${formatValue(row.real[1], value, digits)}`
     )
     .join("; ");
   if (orientation === "vertical") {
+    const left = columnsLeft(scale, value);
+    const legend = legendHeight([...labels], left, width);
     const groups = rows.map((row) => ({
       label: row.label,
       bars: row.pair.map((v, j) => ({
         value: v,
+        shown: row.real[j],
         className: barClass(j === 1),
-        title: `${row.label}, ${labels[j]}: ${formatValue(v, value, digits)}`
+        title: `${row.label}, ${labels[j]}: ${formatValue(row.real[j], value, digits)}`
       }))
     }));
     return (
@@ -267,18 +287,18 @@ export function PairedBarChart({
         {...frame}
         frameRef={frameRef}
         width={width}
-        height={COLUMNS_HEIGHT + 24}
+        height={COLUMNS_HEIGHT + legend}
         label={label}
       >
         <ChartLegend
-          left={columnsLeft(scale, value)}
+          left={left}
           width={width}
           items={labels.map((name, j) => ({
             label: name,
             className: barClass(j === 1)
           }))}
         />
-        <g transform="translate(0 24)">
+        <g transform={`translate(0 ${String(legend)})`}>
           <Columns
             groups={groups}
             scale={scale}
@@ -294,7 +314,7 @@ export function PairedBarChart({
   const right = Math.max(
     56,
     ...rows.flatMap((row) =>
-      row.pair.map(
+      row.real.map(
         (v, i) =>
           textWidth(`${labels[i]} ${formatValue(v, value, digits)}`) + 20
       )
@@ -328,7 +348,7 @@ export function PairedBarChart({
             </text>
             {row.pair.map((v, j) => (
               <g key={j}>
-                <title>{`${row.label}, ${labels[j]}: ${formatValue(v, value, digits)}`}</title>
+                <title>{`${row.label}, ${labels[j]}: ${formatValue(row.real[j], value, digits)}`}</title>
                 <rect
                   x={left}
                   y={y + 18 + j * 26}
@@ -351,7 +371,7 @@ export function PairedBarChart({
                     {labels[j]}
                   </tspan>
                   <tspan dx={6} className="fill-gryt-text">
-                    {formatValue(v, value, digits)}
+                    {formatValue(row.real[j], value, digits)}
                   </tspan>
                 </text>
               </g>

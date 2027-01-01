@@ -43,7 +43,7 @@ export function formatValue(
   return unit === "%" ? `${text}%` : `${text} ${unit}`;
 }
 
-const LIMIT = 1e300;
+export const LIMIT = 1e300;
 
 /** A finite value at zero or above, capped at 1e300 so the scale can't overflow. Anything else is left out. */
 export function cleanValue(value: number): number | undefined {
@@ -133,6 +133,35 @@ export function wrapLabel(text: string, maxChars: number, lines = 2): string[] {
   if (out.length > lines)
     kept[lines - 1] = `${kept[lines - 1]} ${out.slice(lines).join(" ")}`;
   return kept.map((line) => truncate(line, maxChars));
+}
+
+export const LEGEND_ROW = 22;
+
+/** Legend items in rows from `left`, wrapping when the next one would run past `width`. */
+export function legendLayout(labels: string[], left: number, width: number) {
+  const maxChars = charsThatFit(width - left - 24);
+  let x = left;
+  let row = 0;
+  return labels.map((label) => {
+    const text = truncate(label, maxChars);
+    const size = 24 + textWidth(text);
+    if (x > left && x + size - 6 > width) {
+      row += 1;
+      x = left;
+    }
+    const at = { text, x, row };
+    x += size;
+    return at;
+  });
+}
+
+/** Height a legend takes above a chart, one row being 24. */
+export function legendHeight(labels: string[], left: number, width: number) {
+  const rows = Math.max(
+    0,
+    ...legendLayout(labels, left, width).map((at) => at.row)
+  );
+  return 24 + rows * LEGEND_ROW;
 }
 
 export const PLACEHOLDER_TEXT = "Example data, not measured yet";

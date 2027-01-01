@@ -45,6 +45,7 @@ import {
   LineChart,
   PieChart,
   Sparkline,
+  StackedBarChart,
   StatTile,
   Steps,
   Popover,
@@ -1040,6 +1041,41 @@ export function ComponentPreview({
               { label: "Voice", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [38, 35, 33, 31][i] })) },
               { label: "Video", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [24, 22, 20, 18][i] })) },
               { label: "Screen share", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [52, 49, 47, 44][i] })) }
+            ]}
+          />
+        </div>
+      );
+    case "stacked-bar-chart":
+      return (
+        <div className="w-full max-w-2xl">
+          <StackedBarChart
+            figure={3}
+            title="Messages by type"
+            caption="One server, four weeks."
+            series={["Text", "Images", "Voice notes"]}
+            rows={[
+              { label: "Week 1", values: [1240, 310, 80] },
+              { label: "Week 2", values: [1380, 290, 95] },
+              { label: "Week 3", values: [1510, 360, 120] },
+              { label: "Week 4", values: [1460, 420, 150] }
+            ]}
+          />
+        </div>
+      );
+    case "stacked-bar-chart-percent":
+      return (
+        <div className="w-full max-w-2xl">
+          <StackedBarChart
+            placeholder
+            percent
+            orientation="horizontal"
+            title="Where a call's bandwidth goes"
+            unit="kbps"
+            series={["Audio", "Video", "Control"]}
+            rows={[
+              { label: "Voice call", values: [64, 0, 6] },
+              { label: "Video call", values: [64, 1800, 20] },
+              { label: "Screen share", values: [64, 4200, 30] }
             ]}
           />
         </div>
