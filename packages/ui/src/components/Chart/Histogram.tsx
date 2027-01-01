@@ -146,11 +146,12 @@ export function Histogram({
     .sort((a, b) => a.from - b.from)
     .map((m) => {
       let row = rowEnds.findIndex((end) => end + 6 <= m.from);
-      if (row < 0) row = Math.min(MARK_ROWS - 1, rowEnds.length);
-      rowEnds[row] = m.from + textWidth(m.words, 12) + 8;
+      if (row < 0) row = rowEnds.length < MARK_ROWS ? rowEnds.length : -1;
+      if (row >= 0) rowEnds[row] = m.from + textWidth(m.words, 12) + 8;
       return { ...m, row };
     });
   const top = 30 + Math.max(0, rowEnds.length - 1) * MARK_ROW;
+  const linesFrom = top - 12;
   const y = (v: number) => bottom - (v / counts.max) * (bottom - top);
   const inHighlight = (bin: Bin) =>
     !highlight ||
@@ -204,21 +205,23 @@ export function Histogram({
             <line
               x1={at}
               x2={at}
-              y1={16 + row * MARK_ROW}
+              y1={linesFrom}
               y2={bottom}
               className="stroke-gryt-text"
               strokeDasharray="4 3"
               strokeWidth={1.5}
             />
           )}
-          <text
-            x={at + (onLeft ? -4 : 4)}
-            y={12 + row * MARK_ROW}
-            textAnchor={onLeft ? "end" : "start"}
-            className="fill-gryt-text text-[12px]"
-          >
-            {words}
-          </text>
+          {row >= 0 && (
+            <text
+              x={at + (onLeft ? -4 : 4)}
+              y={12 + row * MARK_ROW}
+              textAnchor={onLeft ? "end" : "start"}
+              className="fill-gryt-text text-[12px]"
+            >
+              {words}
+            </text>
+          )}
         </g>
       ))}
     </ChartFrame>

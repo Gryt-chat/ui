@@ -2543,6 +2543,41 @@ describe("Histogram", () => {
     expect(name.split(", ").every((part) => part.endsWith(": 1"))).toBe(true);
   });
 
+  it("bins values just past a nice edge without running off the end", () => {
+    render(<Histogram title="t" bins={10} values={[1.7, 1.8, 2, 2.6]} />);
+    const counts = (screen.getByRole("img").getAttribute("aria-label") ?? "")
+      .split(", ")
+      .map((part) => Number(part.split(": ").pop()));
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(4);
+  });
+
+  it("gives the top value its own bar when it sits on an edge", () => {
+    render(<Histogram title="t" bins={10} values={[0, 0.1, 0.2, 0.3]} />);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(
+      /0\.3 to 0\.35: 1$/
+    );
+  });
+
+  it("leaves a fourth close mark's name to its title, and keeps lines below every label", () => {
+    const { container } = render(
+      <Histogram
+        title="t"
+        values={Array.from({ length: 100 }, (_, i) => i)}
+        marks={[50, 51, 52, 53].map((value, i) => ({
+          value,
+          label: "abcd"[i]
+        }))}
+      />
+    );
+    const labels = [...container.querySelectorAll("text.fill-gryt-text")];
+    expect(labels.map((t) => t.textContent)).toHaveLength(3);
+    expect(screen.queryByText("d 53")).toBeNull();
+    expect(container.querySelectorAll("g > title")).toHaveLength(4);
+    const lowest = Math.max(...labels.map((t) => Number(t.getAttribute("y"))));
+    for (const line of container.querySelectorAll("line[stroke-dasharray]"))
+      expect(Number(line.getAttribute("y1"))).toBeGreaterThan(lowest + 3);
+  });
+
   it("staggers marks that sit close together onto separate rows", () => {
     const { container } = render(
       <Histogram
