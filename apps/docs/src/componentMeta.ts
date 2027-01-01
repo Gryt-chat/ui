@@ -95,7 +95,9 @@ export interface ComponentDoc {
     | "dumbbell-chart"
     | "dumbbell-chart-horizontal"
     | "dot-plot"
-    | "dot-plot-horizontal";
+    | "dot-plot-horizontal"
+    | "histogram"
+    | "histogram-highlight";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -160,7 +162,8 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "StackedBarChart", slug: "stacked-bar-chart" },
       { name: "SlopeChart", slug: "slope-chart" },
       { name: "DumbbellChart", slug: "dumbbell-chart" },
-      { name: "DotPlot", slug: "dot-plot" }
+      { name: "DotPlot", slug: "dot-plot" },
+      { name: "Histogram", slug: "histogram" }
     ]
   },
   {
@@ -1408,6 +1411,41 @@ function LayoutPicker() {
     { label: "Phone", samples: [0.6, 0.8, 0.9, 0.9, 1.1, 1.3, 1.6, 2.1] },
     { label: "Browser", samples: [0.5, 0.6, 0.7, 0.8, 0.8, 1, 1.1, 1.4] }
   ]}
+/>`
+      }
+    ]
+  },
+  {
+    slug: "histogram",
+    name: "Histogram",
+    description:
+      "How many values fall in each range, as touching columns. Bar widths are rounded to a nice step, and marks put a dashed line at values like the median.",
+    importName: "Histogram",
+    preview: "histogram",
+    code: `import { Histogram } from "@gryt/ui";
+
+<Histogram
+  placeholder
+  title="Voice latency, every packet"
+  unit="ms"
+  values={Array.from({ length: 400 }, (_, i) => 10 + ((i * 37) % 17) + ((i * 11) % 7))}
+  marks={[
+    { value: 18, label: "median" },
+    { value: 29, label: "p95" }
+  ]}
+/>`,
+    examples: [
+      {
+        title: "A highlighted range",
+        note: "highlight draws the bars that overlap a range in the accent and the rest in grey. bins asks for about that many bars.",
+        preview: "histogram-highlight",
+        code: `<Histogram
+  placeholder
+  title="Install time"
+  unit="s"
+  bins={8}
+  highlight={[0, 1]}
+  values={[0.4, 0.6, 0.7, 0.8, 0.8, 0.9, 0.9, 1.1, 1.2, 1.4, 1.5, 1.9, 2.3, 3.1]}
 />`
       }
     ]
