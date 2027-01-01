@@ -1,12 +1,6 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "../utils/cn";
-import {
-  formatValue,
-  PLACEHOLDER_TEXT,
-  stepDecimals,
-  textWidth,
-  ticks
-} from "./chartScale";
+import { PLACEHOLDER_TEXT, textWidth, tickLabels, ticks } from "./chartScale";
 import type { ChartValueFormat, Scale } from "./chartScale";
 
 export interface ChartFrameProps extends Omit<
@@ -119,11 +113,9 @@ export function ValueAxis({
   bottom: number;
   value: ChartValueFormat;
 }) {
-  const digits = stepDecimals(scale.step);
   const all = ticks(scale);
-  const widest = Math.max(
-    ...all.map((t) => textWidth(formatValue(t, value, digits), 12) + 10)
-  );
+  const labels = tickLabels(scale, value);
+  const widest = Math.max(...labels.map((text) => textWidth(text, 12) + 10));
   const every = Math.max(1, Math.ceil(widest / (x(scale.step) - x(0) || 1)));
   return (
     <g>
@@ -143,7 +135,7 @@ export function ValueAxis({
               textAnchor="middle"
               className="fill-gryt-muted text-[12px] tabular-nums"
             >
-              {formatValue(t, value, digits)}
+              {labels[i]}
             </text>
           )}
         </g>

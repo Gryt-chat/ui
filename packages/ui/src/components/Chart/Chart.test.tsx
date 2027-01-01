@@ -5,6 +5,7 @@ import { BarChart, PairedBarChart } from "./BarChart";
 import {
   formatValue,
   niceScale,
+  textWidth,
   stepDecimals,
   ticks,
   wrapLabel
@@ -14,6 +15,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+function atWidth(width: number) {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class FakeObserver implements ResizeObserver {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe() {
+        const entry = { contentRect: { width } } as ResizeObserverEntry;
+        this.callback([entry], this);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+}
+
+const valueSpans = (container: HTMLElement) =>
+  [...container.querySelectorAll("text.text-\\[13px\\].tabular-nums")].map(
+    (t) => {
+      const x = Number(t.getAttribute("x"));
+      const half = textWidth(t.textContent ?? "") / 2;
+      return { text: t.textContent ?? "", from: x - half, to: x + half };
+    }
+  );
 
 const tickTexts = (container: HTMLElement) =>
   [...container.querySelectorAll("text.text-\\[12px\\]")].map(
@@ -56,7 +81,10 @@ describe("BarChart", () => {
     const bars = [...container.querySelectorAll("rect")].map((bar) =>
       bar.getAttribute("class")
     );
-    expect(bars).toEqual(["fill-gryt-muted opacity-45", "fill-gryt-accent"]);
+    expect(bars).toEqual([
+      "fill-(--gryt-chart-muted)",
+      "fill-(--gryt-chart-accent)"
+    ]);
   });
 
   it("sorts only when asked", () => {
@@ -222,26 +250,103 @@ describe("BarChart with awkward data", () => {
   });
 
   it("lays out at the container's own width on a narrow screen", () => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class FakeObserver implements ResizeObserver {
-        constructor(private readonly callback: ResizeObserverCallback) {}
-        observe() {
-          const entry = { contentRect: { width: 360 } } as ResizeObserverEntry;
-          this.callback([entry], this);
-        }
-        unobserve() {}
-        disconnect() {}
-      }
-    );
+    atWidth(360);
     const { container } = render(<BarChart title="t" rows={memory} />);
     expect(container.querySelector("svg")?.getAttribute("viewBox")).toMatch(
       /^0 0 360 /
     );
   });
+
+  it("drops the values above columns when they would overlap", () => {
+    atWidth(320);
+    for (const [count, base, unit] of [
+      [10, 440.5, "ms"],
+      [6, 1234.5, "MB"]
+    ] as const) {
+      const rows = Array.from({ length: count }, (_, i) => ({
+        label: `Row ${i}`,
+        value: base + i
+      }));
+      const { container, unmount } = render(
+        <BarChart title="t" unit={unit} rows={rows} />
+      );
+      const spans = valueSpans(container);
+      for (let i = 1; i < spans.length; i++)
+        expect(spans[i].from).toBeGreaterThanOrEqual(spans[i - 1].to);
+      unmount();
+    }
+  });
+
+  it("writes a small value that isn't zero as less than the last digit", () => {
+    render(
+      <BarChart
+        title="t"
+        unit="MB"
+        rows={[
+          { label: "a", value: 448 },
+          { label: "b", value: 0.04 }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a 448 MB; b <0.1 MB"
+    );
+    expect(formatValue(0, { unit: "MB" })).toBe("0 MB");
+  });
+
+  it("survives values at the ends of what a number can hold", () => {
+    for (const value of [1.7e308, 5e-324]) {
+      const { container, unmount } = render(
+        <BarChart title="t" rows={[{ label: "a", value }]} />
+      );
+      expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+      unmount();
+    }
+  });
+
+  it("writes ticks without a custom format that would repeat them", () => {
+    const { container } = render(
+      <BarChart
+        title="t"
+        format={(v) => Math.round(v).toString()}
+        rows={[{ label: "a", value: 1.2 }]}
+      />
+    );
+    const labels = tickTexts(container);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
 });
 
 describe("PairedBarChart", () => {
+  it("shows both sides' values or neither", () => {
+    atWidth(320);
+    const { container } = render(
+      <PairedBarChart
+        title="t"
+        unit="MB"
+        rows={Array.from({ length: 5 }, (_, i) => ({
+          label: `Case ${i}`,
+          before: 448 + i,
+          after: 56 + i
+        }))}
+      />
+    );
+    const shown = valueSpans(container).filter((span) => span.text);
+    expect([0, 10]).toContain(shown.length);
+  });
+
+  it("starts the legend where the plot starts", () => {
+    const { container } = render(
+      <PairedBarChart
+        title="t"
+        rows={[{ label: "Idle", before: 448, after: 56 }]}
+      />
+    );
+    expect(
+      Number(container.querySelector("rect")?.getAttribute("x"))
+    ).toBeGreaterThan(30);
+  });
+
   it("leaves out a pair with a side that isn't finite", () => {
     render(
       <PairedBarChart

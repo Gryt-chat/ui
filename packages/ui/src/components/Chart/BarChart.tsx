@@ -6,6 +6,7 @@ import type { ChartFrameProps } from "./chartParts";
 import {
   charsThatFit,
   cleanValue,
+  columnsLeft,
   COLUMNS_HEIGHT,
   formatValue,
   niceScale,
@@ -72,7 +73,7 @@ function rowText(row: Row, value: ChartValueFormat, digits: number): string {
 }
 
 const barClass = (strong: boolean) =>
-  strong ? "fill-gryt-accent" : "fill-gryt-muted opacity-45";
+  strong ? "fill-(--gryt-chart-accent)" : "fill-(--gryt-chart-muted)";
 
 /** One bar per row with its value written at the end. Columns by default; horizontal puts the labels on the left. */
 export function BarChart({
@@ -270,6 +271,7 @@ export function PairedBarChart({
         label={label}
       >
         <ChartLegend
+          left={columnsLeft(scale, value)}
           width={width}
           items={labels.map((name, j) => ({
             label: name,

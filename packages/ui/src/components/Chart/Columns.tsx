@@ -1,9 +1,10 @@
 import {
   charsThatFit,
-  formatValue,
-  stepDecimals,
   COLUMNS_HEIGHT,
+  columnsLeft,
+  formatValue,
   textWidth,
+  tickLabels,
   ticks,
   truncate,
   wrapLabel
@@ -41,14 +42,8 @@ export function Columns({
   width: number;
   top?: number;
 }) {
-  const tickDigits = stepDecimals(scale.step);
-  const tickLabels = ticks(scale).map(
-    (t) => [t, formatValue(t, value, tickDigits)] as const
-  );
-  const left = Math.max(
-    40,
-    ...tickLabels.map(([, text]) => textWidth(text, 12) + 12)
-  );
+  const labels = tickLabels(scale, value);
+  const left = columnsLeft(scale, value);
   const bottom = COLUMNS_HEIGHT - 50;
   const slot = (width - left - 8) / Math.max(1, groups.length);
   const perGroup = Math.max(1, ...groups.map((group) => group.bars.length));
@@ -58,15 +53,15 @@ export function Columns({
   );
   const maxChars = charsThatFit(slot - 6);
   const y = (v: number) => bottom - (v / scale.max) * (bottom - top);
-  const valueText = (v: number) => {
-    const full = formatValue(v, value, digits);
-    if (textWidth(full) <= barWidth + GAP) return full;
-    const bare = formatValue(v, { format: value.format }, digits);
-    return textWidth(bare) <= barWidth + GAP || perGroup === 1 ? bare : "";
-  };
+  const room = perGroup === 1 ? slot - 6 : barWidth + GAP;
+  const values = groups.flatMap((group) => group.bars.map((bar) => bar.value));
+  const fits = (format: ChartValueFormat) =>
+    values.every((v) => textWidth(formatValue(v, format, digits)) <= room);
+  const shown = [value, { format: value.format }].find(fits);
+  const valueText = (v: number) => (shown ? formatValue(v, shown, digits) : "");
   return (
     <g>
-      {tickLabels.map(([t, text], i) => (
+      {ticks(scale).map((t, i) => (
         <g key={i}>
           <line
             x1={left}
@@ -82,7 +77,7 @@ export function Columns({
             dominantBaseline="middle"
             className="fill-gryt-muted text-[12px] tabular-nums"
           >
-            {text}
+            {labels[i]}
           </text>
         </g>
       ))}
@@ -168,15 +163,19 @@ export function Columns({
 /** Swatches and names in one row above a chart, for series the labels don't already name. */
 export function ChartLegend({
   items,
+  left = 0,
   width
 }: {
   items: Array<{ label: string; className: string }>;
+  left?: number;
   width: number;
 }) {
-  const maxChars = charsThatFit(width / Math.max(1, items.length) - 24);
+  const maxChars = charsThatFit(
+    (width - left) / Math.max(1, items.length) - 24
+  );
   const texts = items.map((item) => truncate(item.label, maxChars));
   const starts = texts.map((_, i) =>
-    texts.slice(0, i).reduce((sum, text) => sum + 24 + textWidth(text), 0)
+    texts.slice(0, i).reduce((sum, text) => sum + 24 + textWidth(text), left)
   );
   return (
     <g>

@@ -10,23 +10,31 @@ export interface ChartValueFormat {
   format?: (value: number) => string;
 }
 
+function numberText(value: number, places: number): string {
+  const smallest = 10 ** -places;
+  const write = (n: number) =>
+    n.toLocaleString("en-US", { maximumFractionDigits: places });
+  if (value === 0 || Math.abs(value) >= smallest / 2) return write(value);
+  return `${value < 0 ? ">\u2212" : "<"}${write(smallest)}`;
+}
+
 export function formatValue(
   value: number,
   { unit, format }: ChartValueFormat,
   digits = 1
 ): string {
-  const text = format
-    ? format(value)
-    : value.toLocaleString("en-US", {
-        maximumFractionDigits: Math.min(20, digits)
-      });
+  const text = format ? format(value) : numberText(value, Math.min(20, digits));
   if (!unit) return text;
   return unit === "%" ? `${text}%` : `${text} ${unit}`;
 }
 
-/** A finite value at zero or above. Anything else is left out of the chart. */
+const LIMIT = 1e300;
+
+/** A finite value at zero or above, capped at 1e300 so the scale can't overflow. Anything else is left out. */
 export function cleanValue(value: number): number | undefined {
-  return Number.isFinite(value) ? Math.max(0, value) : undefined;
+  return Number.isFinite(value)
+    ? Math.min(LIMIT, Math.max(0, value))
+    : undefined;
 }
 
 const round = (n: number) => Number(n.toPrecision(12));
@@ -38,7 +46,7 @@ export interface Scale {
 
 /** A round top and step giving four to six ticks, so an axis reads 0, 50, 100 rather than 56.25. */
 export function niceScale(top: number): Scale {
-  if (!(top > 0) || !Number.isFinite(top)) return { max: 1, step: 1 };
+  if (!(top >= 1e-300) || !(top <= LIMIT)) return { max: 1, step: 1 };
   const raw = top / 5;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const step = round(
@@ -59,6 +67,27 @@ export function stepDecimals(step: number): number {
   const exponent = Math.floor(Math.log10(step) + 1e-9);
   const mantissa = Math.round((step / 10 ** exponent) * 100) / 100;
   return Math.max(0, -exponent + (mantissa === 2.5 ? 1 : 0));
+}
+
+/** Tick labels, dropping a custom format that would write two ticks the same. */
+export function tickLabels(
+  scale: Scale,
+  { unit, format }: ChartValueFormat
+): string[] {
+  const digits = stepDecimals(scale.step);
+  const all = ticks(scale);
+  const formatted = all.map((t) => formatValue(t, { unit, format }, digits));
+  return new Set(formatted).size === formatted.length
+    ? formatted
+    : all.map((t) => formatValue(t, { unit }, digits));
+}
+
+/** Where a column plot starts, after the widest tick label. */
+export function columnsLeft(scale: Scale, value: ChartValueFormat): number {
+  return Math.max(
+    40,
+    ...tickLabels(scale, value).map((text) => textWidth(text, 12) + 12)
+  );
 }
 
 export const valueDigits = (scale: Scale) =>
