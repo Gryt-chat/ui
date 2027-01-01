@@ -5,6 +5,7 @@ import {
   Autocomplete,
   Avatar,
   Badge,
+  BarChart,
   BUILTIN_CARD_STYLES,
   Button,
   Card,
@@ -40,6 +41,7 @@ import {
   ListGroup,
   ListRow,
   Meter,
+  PairedBarChart,
   Steps,
   Popover,
   Progress,
@@ -834,6 +836,67 @@ export function ComponentPreview({
           <ListRow href="#" icon={<LinkSimple weight="fill" />} title="Custom domain" trailing={<CaretRight className="text-gryt-muted" />} />
           <ListRow icon={<Warning weight="fill" />} iconTone="danger" title="Cancel subscription" />
         </ListGroup>
+      );
+    case "bar-chart":
+      return (
+        <div className="w-full max-w-2xl">
+        <BarChart
+          figure={1}
+          title="Round trip to the voice server"
+          caption="Median of a hundred pings, whisker to the p95."
+          unit="ms"
+          sort="ascending"
+          rows={[
+            { label: "Frankfurt", value: 31, whisker: 44 },
+            { label: "Stockholm", value: 18, whisker: 25 },
+            { label: "Your server", value: 6, whisker: 9, highlight: true }
+          ]}
+        />
+        </div>
+      );
+    case "bar-chart-paired":
+      return (
+        <div className="w-full max-w-2xl">
+        <PairedBarChart
+          title="Memory use"
+          unit="MB"
+          labels={["Before", "After"]}
+          rows={[
+            { label: "Idle", before: 240, after: 60 },
+            { label: "In a call", before: 310, after: 85 }
+          ]}
+        />
+        </div>
+      );
+    case "bar-chart-horizontal":
+      return (
+        <div className="w-full max-w-2xl">
+        <BarChart
+          orientation="horizontal"
+          title="Messages per channel"
+          sort="descending"
+          rows={[
+            { label: "#general", value: 1530 },
+            { label: "#voice-chat-text", value: 940 },
+            { label: "#off-topic", value: 820 },
+            { label: "#announcements", value: 210 }
+          ]}
+        />
+        </div>
+      );
+    case "bar-chart-placeholder":
+      return (
+        <div className="w-full max-w-2xl">
+        <BarChart
+          placeholder
+          title="CPU in a call"
+          unit="%"
+          rows={[
+            { label: "Before", value: 9 },
+            { label: "After", value: 3, highlight: true }
+          ]}
+        />
+        </div>
       );
     case "steps":
       return (

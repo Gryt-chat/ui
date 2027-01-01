@@ -1,0 +1,453 @@
+import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { BarChart, PairedBarChart } from "./BarChart";
+import {
+  formatValue,
+  niceScale,
+  textWidth,
+  stepDecimals,
+  ticks,
+  wrapLabel
+} from "./chartScale";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function atWidth(width: number) {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class FakeObserver implements ResizeObserver {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe() {
+        const entry = { contentRect: { width } } as ResizeObserverEntry;
+        this.callback([entry], this);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+}
+
+const valueSpans = (container: HTMLElement) =>
+  [...container.querySelectorAll("text.text-\\[13px\\].tabular-nums")].map(
+    (t) => {
+      const x = Number(t.getAttribute("x"));
+      const half = textWidth(t.textContent ?? "") / 2;
+      return { text: t.textContent ?? "", from: x - half, to: x + half };
+    }
+  );
+
+const tickTexts = (container: HTMLElement) =>
+  [...container.querySelectorAll("text.text-\\[12px\\]")].map(
+    (t) => t.textContent
+  );
+
+const memory = [
+  { label: "Electron", value: 448 },
+  { label: "Rust", value: 56, whisker: 61, highlight: true }
+];
+
+describe("BarChart", () => {
+  it("names the chart with every number, unit included", () => {
+    render(<BarChart title="Idle memory" unit="MB" rows={memory} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Idle memory: Electron 448 MB; Rust 56 MB (56 MB to 61 MB)"
+    );
+    expect(screen.getByText("448 MB")).toBeInTheDocument();
+    expect(screen.getByText("100 MB")).toBeInTheDocument();
+  });
+
+  it("writes the figure number and title under the chart", () => {
+    const { container } = render(
+      <BarChart
+        title="Idle memory"
+        caption="Task Manager, five minutes in."
+        figure={3}
+        rows={memory}
+      />
+    );
+    expect(container.querySelector("figcaption")).toHaveTextContent(
+      "Figure 3: Idle memory. Task Manager, five minutes in."
+    );
+  });
+
+  it("puts the highlighted row in the accent and the rest in grey", () => {
+    const { container } = render(
+      <BarChart title="Idle memory" rows={memory} />
+    );
+    const bars = [...container.querySelectorAll("rect")].map((bar) =>
+      bar.getAttribute("class")
+    );
+    expect(bars).toEqual([
+      "fill-(--gryt-chart-muted)",
+      "fill-(--gryt-chart-accent)"
+    ]);
+  });
+
+  it("sorts only when asked", () => {
+    const rows = [
+      { label: "B", value: 2 },
+      { label: "A", value: 1 }
+    ];
+    const order = (sort?: "ascending") =>
+      [
+        ...render(
+          <BarChart title="t" rows={rows} sort={sort} />
+        ).container.querySelectorAll("g > title")
+      ].map((t) => t.textContent);
+    expect(order()).toEqual(["B: 2", "A: 1"]);
+    expect(order("ascending")).toEqual(["A: 1", "B: 2"]);
+  });
+
+  it("draws bars sideways when horizontal", () => {
+    const { container } = render(
+      <BarChart
+        title="Startup"
+        unit="s"
+        orientation="horizontal"
+        rows={[{ label: "Cold", value: 1.4 }]}
+      />
+    );
+    expect(screen.getByText("1.4 s")).toBeInTheDocument();
+    expect(screen.getByText("Cold")).toHaveAttribute("text-anchor", "end");
+    expect(container.querySelector("tspan")).toBeNull();
+  });
+
+  it("stamps placeholder numbers on the chart and the name, not the caption", () => {
+    const { container } = render(
+      <BarChart title="CPU in a call" unit="%" placeholder rows={memory} />
+    );
+    expect(
+      container.querySelectorAll("svg text.fill-gryt-danger-11")
+    ).toHaveLength(1);
+    expect(container.querySelector("figcaption")).not.toHaveTextContent(
+      "Example data"
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      expect.stringMatching(
+        /^Example data, not measured yet\. CPU in a call: Electron 448%/
+      )
+    );
+  });
+
+  it("renders on the server", () => {
+    expect(
+      renderToString(<BarChart title="Idle memory" unit="MB" rows={memory} />)
+    ).toContain("448 MB");
+  });
+});
+
+describe("BarChart with awkward data", () => {
+  it("gives ticks enough decimals to tell them apart", () => {
+    const { container } = render(
+      <BarChart
+        title="Update install"
+        unit="s"
+        rows={[
+          { label: "Old", value: 1.1 },
+          { label: "New", value: 0.8 }
+        ]}
+      />
+    );
+    const labels = tickTexts(container);
+    expect(labels).toEqual([
+      "0 s",
+      "0.25 s",
+      "0.5 s",
+      "0.75 s",
+      "1 s",
+      "1.25 s"
+    ]);
+    expect(screen.getByText("1.1 s")).toBeInTheDocument();
+    expect(screen.getByText("0.8 s")).toBeInTheDocument();
+  });
+
+  it("leaves out values that aren't finite, and draws negatives as zero", () => {
+    render(
+      <BarChart
+        title="t"
+        rows={[
+          { label: "a", value: Number.NaN },
+          { label: "b", value: Number.POSITIVE_INFINITY },
+          { label: "c", value: -20 },
+          { label: "d", value: 5, whisker: Number.NaN }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: c 0; d 5");
+  });
+
+  it("reads a reversed whisker pair low to high and fits it in the scale", () => {
+    const { container } = render(
+      <BarChart
+        title="t"
+        rows={[{ label: "a", value: 40, whisker: [130, 30] }]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: a 40 (30 to 130)");
+    expect(container.querySelector("g > title")).toHaveTextContent(
+      "a: 40 (30 to 130)"
+    );
+    expect(tickTexts(container).at(-1)).toBe("150");
+  });
+
+  it("names an empty chart by its title alone", () => {
+    render(<BarChart title="Nothing yet" rows={[]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("Nothing yet");
+  });
+
+  it("keys rows by position, so two with the same label both draw", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = render(
+      <BarChart
+        title="t"
+        rows={[
+          { label: "a", value: 1 },
+          { label: "a", value: 2 }
+        ]}
+      />
+    );
+    expect(container.querySelectorAll("rect")).toHaveLength(2);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("cuts a long row label with an ellipsis and keeps it whole in the title", () => {
+    const long = "A very long label that goes on and on past the side";
+    const { container } = render(
+      <BarChart
+        title="t"
+        orientation="horizontal"
+        rows={[{ label: long, value: 1 }]}
+      />
+    );
+    expect(screen.getByText(/…$/)).toBeInTheDocument();
+    expect(container.querySelector("g > title")).toHaveTextContent(long);
+  });
+
+  it("wraps column labels to two lines that fit their slot", () => {
+    const rows = Array.from({ length: 7 }, (_, i) => ({
+      label: `Discord (Electron) ${i}`,
+      value: i + 1
+    }));
+    const { container } = render(<BarChart title="t" rows={rows} />);
+    const labels = [...container.querySelectorAll("text")].filter((text) =>
+      text.querySelector("tspan")
+    );
+    expect(labels).toHaveLength(7);
+    for (const label of labels) {
+      const lines = [...label.querySelectorAll("tspan")].map(
+        (t) => t.textContent ?? ""
+      );
+      expect(lines.length).toBeLessThanOrEqual(2);
+      for (const line of lines) expect(line.length).toBeLessThanOrEqual(10);
+    }
+    expect(container.querySelector("g > title")).toHaveTextContent(
+      "Discord (Electron) 0: 1"
+    );
+  });
+
+  it("lays out at the container's own width on a narrow screen", () => {
+    atWidth(360);
+    const { container } = render(<BarChart title="t" rows={memory} />);
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toMatch(
+      /^0 0 360 /
+    );
+  });
+
+  it("drops the values above columns when they would overlap", () => {
+    atWidth(320);
+    for (const [count, base, unit] of [
+      [10, 440.5, "ms"],
+      [6, 1234.5, "MB"]
+    ] as const) {
+      const rows = Array.from({ length: count }, (_, i) => ({
+        label: `Row ${i}`,
+        value: base + i
+      }));
+      const { container, unmount } = render(
+        <BarChart title="t" unit={unit} rows={rows} />
+      );
+      const spans = valueSpans(container);
+      for (let i = 1; i < spans.length; i++)
+        expect(spans[i].from).toBeGreaterThanOrEqual(spans[i - 1].to);
+      unmount();
+    }
+  });
+
+  it("writes a small value that isn't zero as less than the last digit", () => {
+    render(
+      <BarChart
+        title="t"
+        unit="MB"
+        rows={[
+          { label: "a", value: 448 },
+          { label: "b", value: 0.04 }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a 448 MB; b <0.1 MB"
+    );
+    expect(formatValue(0, { unit: "MB" })).toBe("0 MB");
+  });
+
+  it("survives values at the ends of what a number can hold", () => {
+    for (const value of [1.7e308, 5e-324]) {
+      const { container, unmount } = render(
+        <BarChart title="t" rows={[{ label: "a", value }]} />
+      );
+      expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+      unmount();
+    }
+  });
+
+  it("writes ticks without a custom format that would repeat them", () => {
+    const { container } = render(
+      <BarChart
+        title="t"
+        format={(v) => Math.round(v).toString()}
+        rows={[{ label: "a", value: 1.2 }]}
+      />
+    );
+    const labels = tickTexts(container);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+});
+
+describe("PairedBarChart", () => {
+  it("shows both sides' values or neither", () => {
+    atWidth(320);
+    const { container } = render(
+      <PairedBarChart
+        title="t"
+        unit="MB"
+        rows={Array.from({ length: 5 }, (_, i) => ({
+          label: `Case ${i}`,
+          before: 448 + i,
+          after: 56 + i
+        }))}
+      />
+    );
+    const shown = valueSpans(container).filter((span) => span.text);
+    expect([0, 10]).toContain(shown.length);
+  });
+
+  it("starts the legend where the plot starts", () => {
+    const { container } = render(
+      <PairedBarChart
+        title="t"
+        rows={[{ label: "Idle", before: 448, after: 56 }]}
+      />
+    );
+    expect(
+      Number(container.querySelector("rect")?.getAttribute("x"))
+    ).toBeGreaterThan(30);
+  });
+
+  it("leaves out a pair with a side that isn't finite", () => {
+    render(
+      <PairedBarChart
+        title="t"
+        rows={[
+          { label: "a", before: Number.NaN, after: 1 },
+          { label: "b", before: 2, after: 1 }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: b: Before 2, After 1"
+    );
+  });
+
+  it("draws each pair as two columns under a legend", () => {
+    const { container } = render(
+      <PairedBarChart
+        title="Memory"
+        unit="MB"
+        labels={["Gryt 1", "Gryt 2"]}
+        rows={[
+          { label: "Idle", before: 448, after: 56 },
+          { label: "In a call", before: 612, after: 88 }
+        ]}
+      />
+    );
+    const bars = [...container.querySelectorAll("g > title")].map(
+      (t) => t.textContent
+    );
+    expect(bars).toEqual([
+      "Idle, Gryt 1: 448 MB",
+      "Idle, Gryt 2: 56 MB",
+      "In a call, Gryt 1: 612 MB",
+      "In a call, Gryt 2: 88 MB"
+    ]);
+    expect(screen.getByText("Gryt 1")).toBeInTheDocument();
+    expect(screen.getByText("Gryt 2")).toBeInTheDocument();
+  });
+
+  it("writes the names beside the bars when horizontal", () => {
+    render(
+      <PairedBarChart
+        title="Memory"
+        orientation="horizontal"
+        rows={[{ label: "Idle", before: 448, after: 56 }]}
+      />
+    );
+    expect(screen.getAllByText("Before")).toHaveLength(1);
+    expect(screen.getByText("448")).toBeInTheDocument();
+  });
+
+  it("names both sides of every pair", () => {
+    render(
+      <PairedBarChart
+        title="Memory"
+        unit="MB"
+        labels={["Gryt 1", "Gryt 2"]}
+        rows={[{ label: "In a call", before: 612, after: 88 }]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Memory: In a call: Gryt 1 612 MB, Gryt 2 88 MB"
+    );
+  });
+});
+
+describe("chart scale and values", () => {
+  it("rounds the axis to a step that reads well", () => {
+    expect(niceScale(56.25)).toEqual({ max: 60, step: 20 });
+    expect(niceScale(448)).toEqual({ max: 500, step: 100 });
+    expect(niceScale(0)).toEqual({ max: 1, step: 1 });
+  });
+
+  it("never rounds two ticks to the same label", () => {
+    for (const top of [1.2, 0.12, 3e-7, 7, 448, 123456]) {
+      const scale = niceScale(top);
+      const labels = ticks(scale).map((t) =>
+        formatValue(t, {}, stepDecimals(scale.step))
+      );
+      expect(new Set(labels).size).toBe(labels.length);
+    }
+    expect(niceScale(0.12)).toEqual({ max: 0.125, step: 0.025 });
+  });
+
+  it("wraps into two lines and ends the second with an ellipsis", () => {
+    expect(wrapLabel("Discord (Electron)", 10)).toEqual([
+      "Discord",
+      "(Electron)"
+    ]);
+    expect(wrapLabel("one two three four five", 7)).toEqual([
+      "one two",
+      "three…"
+    ]);
+  });
+
+  it("puts a unit after the number, with no space before a percent", () => {
+    expect(formatValue(1234.56, { unit: "kbps" })).toBe("1,234.6 kbps");
+    expect(formatValue(12, { unit: "%" })).toBe("12%");
+    expect(formatValue(0.5, { unit: "s", format: (v) => v.toFixed(2) })).toBe(
+      "0.50 s"
+    );
+  });
+});

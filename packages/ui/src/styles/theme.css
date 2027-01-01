@@ -256,6 +256,9 @@
     /* Not an alias onto a scale: unread is its own colour, not a step of one. */
     --gryt-unread: #ed756e;
     --gryt-on-unread: #2a0c0a;
+    /* Chart bars: 3:1 on the page and on a surface in both sets. */
+    --gryt-chart-accent: var(--gryt-accent);
+    --gryt-chart-muted: var(--gryt-neutral-10);
     /* ── the scales ─────────────────────────────────────────────
        Twelve steps per family, each step meaning the same thing wherever it
        appears:
@@ -717,4 +720,6 @@
   /* END GENERATED */
   --gryt-unread: #d15c56;
   --color-gryt-unread: #d15c56;
+  --gryt-chart-accent: var(--gryt-accent-10);
+  --gryt-chart-muted: var(--gryt-neutral-10);
 }

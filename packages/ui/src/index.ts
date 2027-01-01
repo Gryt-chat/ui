@@ -274,6 +274,13 @@ export { initialBox, isAnimated, moveBox, renderCrop, resizeBox, scaleBox } from
 export type { CropBox, CropCorner } from "./components/MediaCropper/cropBox";
 export { Meter } from "./components/Meter/Meter";
 export type { MeterProps, MeterTone } from "./components/Meter/Meter";
+export { BarChart, PairedBarChart } from "./components/Chart/BarChart";
+export type {
+  BarChartProps,
+  BarChartRow,
+  PairedBarChartProps,
+  PairedBarChartRow
+} from "./components/Chart/BarChart";
 export { ListGroup, ListRow } from "./components/ListGroup/ListGroup";
 export type { ListGroupProps, ListRowLinkProps, ListRowProps, ListRowTone } from "./components/ListGroup/ListGroup";
 export { Steps } from "./components/Steps/Steps";
