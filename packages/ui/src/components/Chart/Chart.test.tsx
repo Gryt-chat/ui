@@ -434,14 +434,135 @@ describe("PieChart", () => {
     );
   });
 
-  it("folds everything past five slices into Other", () => {
-    const slices = ["a", "b", "c", "d", "e", "f"].map((label) => ({
+  it("folds the smallest slices past five into Other", () => {
+    const slices = ["a", "b", "c", "d", "e", "f", "g"].map((label, i) => ({
       label,
-      value: 1
+      value: 10 - i
     }));
-    const { container } = render(<PieChart title="t" slices={slices} />);
-    expect(container.querySelectorAll("path")).toHaveLength(5);
+    render(<PieChart title="t" slices={slices} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      expect.stringMatching(/; e 6, 12%; Other 9, 18%$/)
+    );
+  });
+
+  it("sorts before folding, so a big slice late in the list keeps its name", () => {
+    const { container } = render(
+      <PieChart
+        title="t"
+        slices={[1, 1, 1, 1, 90, 1].map((value, i) => ({
+          label: `s${i}`,
+          value
+        }))}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      expect.stringMatching(/^t: s4 90, 95%;/)
+    );
     expect(screen.getByText("Other")).toBeInTheDocument();
+    const fills = [...container.querySelectorAll("path")].map((p) =>
+      p.getAttribute("fill")
+    );
+    expect(fills[0]).toContain("--gryt-chart-1");
+    expect(fills.filter((f) => f?.includes("neutral"))).toHaveLength(1);
+    expect(fills.at(-1)).toContain("neutral");
+  });
+
+  it("gives every real slice a palette colour when there are five", () => {
+    const { container } = render(
+      <PieChart
+        title="t"
+        slices={[5, 4, 3, 2, 1].map((value, i) => ({ label: `s${i}`, value }))}
+      />
+    );
+    const fills = [...container.querySelectorAll("path")].map((p) =>
+      p.getAttribute("fill")
+    );
+    expect(fills.every((f) => f?.includes("--gryt-chart-"))).toBe(true);
+  });
+
+  it("leaves out slices that aren't finite or positive", () => {
+    render(
+      <PieChart
+        title="t"
+        slices={[
+          { label: "a", value: Number.NaN },
+          { label: "b", value: -3 },
+          { label: "c", value: Number.POSITIVE_INFINITY },
+          { label: "d", value: 2 },
+          { label: "e", value: 2 }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: d 2, 50%; e 2, 50%"
+    );
+  });
+
+  it("draws a whole ring for a single slice", () => {
+    const { container } = render(
+      <PieChart title="t" slices={[{ label: "All", value: 3 }]} />
+    );
+    expect(container.querySelector("path")).toBeNull();
+    expect(container.querySelector("circle")).toHaveAttribute("fill", "none");
+    expect(screen.getByText("100%")).toBeInTheDocument();
+  });
+
+  it("keeps a thin slice the right way round", () => {
+    const { container } = render(
+      <PieChart
+        title="t"
+        slices={[
+          { label: "big", value: 10000 },
+          { label: "tiny", value: 1 }
+        ]}
+      />
+    );
+    const tiny = container.querySelectorAll("path")[1].getAttribute("d") ?? "";
+    expect(tiny).toMatch(/A100 100 0 0 1/);
+    expect(screen.getByText("<1%")).toBeInTheDocument();
+  });
+
+  it("cuts a long slice name and keeps it whole in the title", () => {
+    const long = "Translations for every language we ship";
+    const { container } = render(
+      <PieChart
+        title="t"
+        slices={[
+          { label: long, value: 1 },
+          { label: "b", value: 1 }
+        ]}
+      />
+    );
+    expect(screen.getByText(/…$/).textContent?.length).toBeLessThanOrEqual(22);
+    expect(container.querySelector("g > title")).toHaveTextContent(long);
+  });
+
+  it("lists the names under the pie on a narrow screen", () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class FakeObserver implements ResizeObserver {
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe() {
+          const entry = { contentRect: { width: 340 } } as ResizeObserverEntry;
+          this.callback([entry], this);
+        }
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    const { container } = render(
+      <PieChart
+        title="t"
+        slices={[
+          { label: "a", value: 2 },
+          { label: "b", value: 1 }
+        ]}
+      />
+    );
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe(
+      "0 0 340 316"
+    );
+    expect(container.querySelector("polyline")).toBeNull();
   });
 
   it("writes a figure in the donut's hole", () => {

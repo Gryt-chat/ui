@@ -1059,7 +1059,7 @@ function LayoutPicker() {
     slug: "pie-chart",
     name: "PieChart",
     description:
-      "Shares of one whole as a donut or a pie, with each slice named beside it. Past five slices, the rest fold into Other.",
+      "Shares of one whole as a donut or a pie, largest first, with each slice named beside it. Past five slices, the smallest fold into Other. On a narrow screen the names move to a list under the chart.",
     importName: "PieChart",
     preview: "pie-chart",
     code: `import { PieChart } from "@gryt/ui";

@@ -265,6 +265,7 @@
     --gryt-chart-2: #e26c5f;
     --gryt-chart-3: #1b92c2;
     --gryt-chart-4: #c6952c;
+    --gryt-chart-5: #c96598;
     /* ── the scales ─────────────────────────────────────────────
        Twelve steps per family, each step meaning the same thing wherever it
        appears:
@@ -732,4 +733,5 @@
   --gryt-chart-2: #d24d42;
   --gryt-chart-3: #1c7eab;
   --gryt-chart-4: #ba7f14;
+  --gryt-chart-5: #ab4a7d;
 }
