@@ -88,15 +88,15 @@ describe("BarChart", () => {
     expect(container.querySelector("tspan")).toBeNull();
   });
 
-  it("stamps placeholder numbers on the chart, the caption and the name", () => {
+  it("stamps placeholder numbers on the chart and the name, not the caption", () => {
     const { container } = render(
       <BarChart title="CPU in a call" unit="%" placeholder rows={memory} />
     );
     expect(
       container.querySelectorAll("svg text.fill-gryt-danger-11")
     ).toHaveLength(1);
-    expect(container.querySelector("figcaption")).toHaveTextContent(
-      "Example data, not measured yet"
+    expect(container.querySelector("figcaption")).not.toHaveTextContent(
+      "Example data"
     );
     expect(screen.getByRole("img")).toHaveAccessibleName(
       expect.stringMatching(

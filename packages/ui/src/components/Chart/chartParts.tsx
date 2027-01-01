@@ -94,11 +94,6 @@ export function ChartFrame({
         </g>
       </svg>
       <figcaption className="text-sm text-gryt-muted">
-        {placeholder && (
-          <strong className="mr-1.5 rounded-(--gryt-radius-full) bg-gryt-danger px-2 py-0.5 text-xs text-gryt-on-danger">
-            {PLACEHOLDER_TEXT}
-          </strong>
-        )}
         {figure !== undefined && (
           <strong className="text-gryt-text">{`Figure ${figure}: `}</strong>
         )}

@@ -1039,7 +1039,7 @@ function LayoutPicker() {
       },
       {
         title: "Placeholder",
-        note: "For a draft. The chart and its caption both say the numbers aren't real yet.",
+        note: "For a draft. A dashed band above the chart and its accessible name both say the numbers aren't real yet.",
         preview: "bar-chart-placeholder",
         code: `<BarChart
   placeholder
