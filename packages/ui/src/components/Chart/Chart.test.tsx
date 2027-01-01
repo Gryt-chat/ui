@@ -517,9 +517,59 @@ describe("PieChart", () => {
         ]}
       />
     );
-    const tiny = container.querySelectorAll("path")[1].getAttribute("d") ?? "";
-    expect(tiny).toMatch(/A100 100 0 0 1/);
+    const d = container.querySelectorAll("path")[1].getAttribute("d") ?? "";
+    const n = (d.match(/-?[\d.]+/g) ?? []).map(Number);
+    const [sx, sy, ex, ey] = [n[0] - 320, n[1] - 130, n[7] - 320, n[8] - 130];
+    expect(sx * ey - sy * ex).toBeGreaterThan(0);
     expect(screen.getByText("<1%")).toBeInTheDocument();
+  });
+
+  it("folds only when Other would hold at least two slices", () => {
+    render(
+      <PieChart
+        title="t"
+        slices={[6, 5, 4, 3, 2, 1].map((value, i) => ({
+          label: `s${i}`,
+          value
+        }))}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      expect.stringMatching(/; s3 3, 14%; Other 3, 14%$/)
+    );
+  });
+
+  it("adds a slice named Other to the fold rather than writing it twice", () => {
+    render(
+      <PieChart
+        title="t"
+        slices={[
+          { label: "Other", value: 1 },
+          { label: "a", value: 3 }
+        ]}
+      />
+    );
+    expect(screen.getAllByText("Other")).toHaveLength(1);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a 3, 75%; Other 1, 25%"
+    );
+  });
+
+  it("shrinks a long figure to fit the donut's hole", () => {
+    const { container } = render(
+      <PieChart
+        title="t"
+        center={{ value: "1,234.5 MB", label: "in total on every machine" }}
+        slices={[{ label: "a", value: 1 }]}
+      />
+    );
+    const figure = screen.getByText("1,234.5 MB");
+    const size = Number(figure.getAttribute("font-size"));
+    expect(size).toBeLessThan(24);
+    expect(textWidth("1,234.5 MB", size)).toBeLessThanOrEqual(124);
+    const caption =
+      [...container.querySelectorAll("text")].at(-1)?.textContent ?? "";
+    expect(textWidth(caption, 12)).toBeLessThanOrEqual(124);
   });
 
   it("cuts a long slice name and keeps it whole in the title", () => {

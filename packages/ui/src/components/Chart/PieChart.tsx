@@ -53,22 +53,30 @@ function arc(
   return `M${p(a0, r)}A${r} ${r} 0 ${large} 1 ${p(a1, r)}L${p(a1, inner)}A${inner} ${inner} 0 ${large} 0 ${p(a0, inner)}Z`;
 }
 
+const isOther = (label: string) => label.trim().toLowerCase() === "other";
+
 function fold(slices: PieChartSlice[]): Slice[] {
-  const kept = slices
-    .flatMap((slice) => {
-      const value = cleanValue(slice.value);
-      return value ? [{ label: slice.label, value }] : [];
-    })
+  const kept = slices.flatMap((slice) => {
+    const value = cleanValue(slice.value);
+    return value ? [{ label: slice.label, value }] : [];
+  });
+  const named = kept
+    .filter((slice) => !isOther(slice.label))
     .sort((a, b) => b.value - a.value);
-  const shown = kept.slice(0, CHART_SLOTS).map((slice, i) => ({
-    ...slice,
-    color: chartColor(i)
-  }));
-  if (kept.length <= CHART_SLOTS) return shown;
-  const rest = kept
-    .slice(CHART_SLOTS)
-    .reduce((sum, slice) => sum + slice.value, 0);
-  return [...shown, { label: "Other", value: rest, color: OTHER_COLOR }];
+  const keep =
+    named.length <= CHART_SLOTS
+      ? named.length
+      : Math.min(CHART_SLOTS, named.length - 2);
+  const rest = [
+    ...kept.filter((slice) => isOther(slice.label)),
+    ...named.slice(keep)
+  ].reduce((sum, slice) => sum + slice.value, 0);
+  const shown = named
+    .slice(0, keep)
+    .map((slice, i) => ({ ...slice, color: chartColor(i) }));
+  return rest > 0
+    ? [...shown, { label: "Other", value: rest, color: OTHER_COLOR }]
+    : shown;
 }
 
 function share(part: number): string {
@@ -87,7 +95,7 @@ function spread(ys: number[]): number[] {
   return out;
 }
 
-/** Shares of one whole, largest first. Past five slices the smallest fold into "Other". Below 480 px the names move to a list under the pie. */
+/** Shares of one whole, largest first. Past five slices the smallest, at least two, fold into "Other". Below 480 px the names move to a list under the pie. */
 export function PieChart({
   slices: given,
   variant = "donut",
@@ -135,6 +143,15 @@ export function PieChart({
   const sideChars = Math.min(LABEL_CHARS, charsThatFit(cx - r - 48, 14));
   const listChars = Math.min(LABEL_CHARS * 2, charsThatFit(width - 90, 14));
   const height = narrow ? PIE + drawn.length * LEGEND_ROW + 8 : PIE;
+
+  const hole = inner * 2 - 16;
+  const centerSize = Math.max(
+    14,
+    Math.min(
+      24,
+      Math.floor(hole / (Math.max(1, center?.value.length ?? 1) * 0.585))
+    )
+  );
 
   const label = drawn
     .map(
@@ -239,9 +256,10 @@ export function PieChart({
             x={cx}
             y={center.label ? CY - 8 : CY}
             dominantBaseline="middle"
-            className="fill-gryt-text text-[24px] font-semibold tabular-nums"
+            fontSize={centerSize}
+            className="fill-gryt-text font-semibold tabular-nums"
           >
-            {center.value}
+            {truncate(center.value, charsThatFit(hole, centerSize))}
           </text>
           {center.label && (
             <text
@@ -250,7 +268,7 @@ export function PieChart({
               dominantBaseline="middle"
               className="fill-gryt-muted text-[12px]"
             >
-              {center.label}
+              {truncate(center.label, charsThatFit(hole, 12))}
             </text>
           )}
         </g>
