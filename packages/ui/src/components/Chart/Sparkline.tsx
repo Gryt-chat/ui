@@ -78,6 +78,18 @@ export function Sparkline({
       className={className}
     >
       <title>{name}</title>
+      {placeholder && (
+        <rect
+          x={0.5}
+          y={0.5}
+          width={width - 1}
+          height={height - 1}
+          rx={4}
+          fill="none"
+          strokeDasharray="3 3"
+          className="stroke-gryt-danger"
+        />
+      )}
       {area && points.length > 1 && (
         <path
           d={`M${points.join("L")}L${x(last).toFixed(2)},${height}L${x(0).toFixed(2)},${height}Z`}

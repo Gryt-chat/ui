@@ -78,12 +78,12 @@ export function StatTile({
   return (
     <div
       role="group"
-      aria-label={spoken}
       className={cn(
         "gryt-stat-tile flex flex-col gap-1 rounded-(--gryt-radius-surface) border border-gryt-border bg-gryt-surface p-4",
         className
       )}
     >
+      <span className="sr-only">{spoken}</span>
       {placeholder && (
         <span
           aria-hidden

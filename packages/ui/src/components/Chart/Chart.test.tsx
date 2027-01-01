@@ -679,7 +679,8 @@ describe("chart scale and values", () => {
 });
 
 describe("StatTile", () => {
-  const tileName = () => screen.getByRole("group");
+  const tileName = () =>
+    screen.getByRole("group").querySelector(":scope > .sr-only");
   const changeText = (container: HTMLElement) =>
     container.querySelector(".text-sm.font-semibold")?.textContent;
 
@@ -693,7 +694,7 @@ describe("StatTile", () => {
         better="lower"
       />
     );
-    expect(tileName()).toHaveAccessibleName(
+    expect(tileName()?.textContent).toBe(
       "Memory when idle: 56 MB, \u221288% from 448 MB, better"
     );
     expect(screen.getByText("448 → 56 MB")).toBeInTheDocument();
@@ -706,20 +707,24 @@ describe("StatTile", () => {
     const { container, rerender } = render(
       <StatTile label="CPU" value={12} unit="%" before={8} better="lower" />
     );
-    expect(tileName()).toHaveAccessibleName("CPU: 12%, +50% from 8%, worse");
+    expect(tileName()?.textContent).toBe("CPU: 12%, +50% from 8%, worse");
     expect(container.querySelector(".text-gryt-danger-11")).toHaveTextContent(
       "+50%worse"
     );
     rerender(<StatTile label="CPU" value={12} unit="%" before={8} />);
-    expect(tileName()).toHaveAccessibleName("CPU: 12%, +50% from 8%");
+    expect(tileName()?.textContent).toBe("CPU: 12%, +50% from 8%");
     expect(
       container.querySelector(".text-gryt-muted.font-semibold")
     ).toHaveTextContent("+50%");
   });
 
   it("writes a percent unit against the number", () => {
-    render(<StatTile label="CPU" value={12} unit="%" />);
+    const { container } = render(<StatTile label="CPU" value={12} unit="%" />);
     expect(screen.getByText("12%")).toBeInTheDocument();
+    const spans = [...container.querySelectorAll("span")].map(
+      (s) => s.textContent
+    );
+    expect(spans).not.toContain("%");
   });
 
   it("writes no change as a grey 0% with no verdict", () => {
@@ -730,12 +735,12 @@ describe("StatTile", () => {
     expect(
       container.querySelector(".text-gryt-muted.font-semibold")
     ).not.toBeNull();
-    expect(tileName()).toHaveAccessibleName("t: 5, 0% from 5");
+    expect(tileName()?.textContent).toBe("t: 5, 0% from 5");
   });
 
   it("measures the change against the size of a negative old number", () => {
     render(<StatTile label="t" value={-5} before={-10} better="higher" />);
-    expect(tileName()).toHaveAccessibleName(
+    expect(tileName()?.textContent).toBe(
       "t: \u22125, +50% from \u221210, better"
     );
   });
@@ -744,16 +749,16 @@ describe("StatTile", () => {
     const { rerender } = render(
       <StatTile label="t" value={103.4} before={100} />
     );
-    expect(tileName()).toHaveAccessibleName("t: 103.4, +3.4% from 100");
+    expect(tileName()?.textContent).toBe("t: 103.4, +3.4% from 100");
     rerender(<StatTile label="t" value={0.2} before={1000} />);
-    expect(tileName()).toHaveAccessibleName("t: 0.2, \u221299% from 1,000");
+    expect(tileName()?.textContent).toBe("t: 0.2, \u221299% from 1,000");
   });
 
   it("gives no change from zero but still says the old number", () => {
     const { container } = render(
       <StatTile label="t" value={5} before={0} unit="MB" />
     );
-    expect(tileName()).toHaveAccessibleName("t: 5 MB, from 0 MB");
+    expect(tileName()?.textContent).toBe("t: 5 MB, from 0 MB");
     expect(changeText(container)).toBeUndefined();
     expect(screen.getByText("0 → 5 MB")).toBeInTheDocument();
   });
@@ -762,32 +767,39 @@ describe("StatTile", () => {
     const { rerender } = render(
       <StatTile label="t" value={0.8} unit="s" before={14} delta="17× faster" />
     );
-    expect(tileName()).toHaveAccessibleName("t: 0.8 s, 17× faster from 14 s");
+    expect(tileName()?.textContent).toBe("t: 0.8 s, 17× faster from 14 s");
     rerender(<StatTile label="t" value={Number.NaN} delta="17× faster" />);
-    expect(tileName()).toHaveAccessibleName("t: no data");
+    expect(tileName()?.textContent).toBe("t: no data");
     expect(screen.queryByText("17× faster")).toBeNull();
   });
 
   it("ignores an old number that isn't finite", () => {
     render(<StatTile label="t" value={5} unit="MB" before={Number.NaN} />);
-    expect(tileName()).toHaveAccessibleName("t: 5 MB");
+    expect(tileName()?.textContent).toBe("t: 5 MB");
     expect(screen.queryByText(/→/)).toBeNull();
   });
 
   it("shows a dash for a number that isn't finite", () => {
     render(<StatTile label="t" value={Number.NaN} unit="MB" before={10} />);
     expect(screen.getByText("–")).toBeInTheDocument();
-    expect(tileName()).toHaveAccessibleName("t: no data");
+    expect(tileName()?.textContent).toBe("t: no data");
   });
 
-  it("hides the visible text from screen readers, since the group's name says it all", () => {
+  it("reads the whole tile from one hidden sentence, with the visible text hidden from readers", () => {
     const { container } = render(
       <StatTile label="t" value={5} before={10} placeholder trend={[1, 2]} />
     );
-    const spans = [...container.querySelectorAll(".gryt-stat-tile > span")];
+    const spans = [
+      ...container.querySelectorAll(".gryt-stat-tile > span:not(.sr-only)")
+    ];
+    expect(spans.length).toBeGreaterThan(2);
     expect(
       spans.every((span) => span.getAttribute("aria-hidden") === "true")
     ).toBe(true);
+    expect(screen.getByRole("group")).not.toHaveAttribute("aria-label");
+    expect(
+      screen.getByText(/^Example data, not measured yet\. t: 5/)
+    ).toHaveClass("sr-only");
     expect(screen.getByRole("img")).toBeInTheDocument();
   });
 
@@ -795,7 +807,7 @@ describe("StatTile", () => {
     const { container } = render(
       <StatTile label="t" value={1} placeholder trend={[1, 2]} />
     );
-    expect(tileName()).toHaveAccessibleName(
+    expect(tileName()?.textContent).toBe(
       "Example data, not measured yet. t: 1"
     );
     const band = container.querySelector(".border-dashed");
@@ -880,6 +892,9 @@ describe("Sparkline", () => {
     rerender(<Sparkline label="t" values={[1]} placeholder />);
     expect(screen.getByRole("img")).toHaveAccessibleName(
       "Example data, not measured yet. t: 1"
+    );
+    expect(document.querySelector("rect[stroke-dasharray]")).toHaveClass(
+      "stroke-gryt-danger"
     );
   });
 
