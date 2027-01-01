@@ -1,8 +1,8 @@
-import { formatValue } from "./chartScale";
+import { formatValue, PLACEHOLDER_TEXT } from "./chartScale";
 import type { ChartValueFormat } from "./chartScale";
 
 export interface SparklineProps extends ChartValueFormat {
-  /** Oldest first. Values that aren't finite are left out. */
+  /** Oldest first. Values that aren't finite are left out, and the rest are capped at ±1e300. */
   values: number[];
   /** Read out before the values, as in "Memory over a week". */
   label: string;
@@ -10,10 +10,32 @@ export interface SparklineProps extends ChartValueFormat {
   height?: number;
   /** Fills under the line. */
   area?: boolean;
+  /** Starts the accessible name with "Example data, not measured yet". */
+  placeholder?: boolean;
   className?: string;
 }
 
 const PAD = 3;
+const LIMIT = 1e300;
+
+function range(values: number[]): [number, number] {
+  let low = Infinity;
+  let high = -Infinity;
+  for (const v of values) {
+    if (v < low) low = v;
+    if (v > high) high = v;
+  }
+  return [low, high];
+}
+
+function digitsToTell(values: number[]): number {
+  const sorted = [...new Set(values)].sort((a, b) => a - b);
+  let gap = Infinity;
+  for (let i = 1; i < sorted.length; i++)
+    gap = Math.min(gap, sorted[i] - sorted[i - 1]);
+  if (!Number.isFinite(gap) || gap <= 0) return 1;
+  return Math.min(12, Math.max(1, Math.ceil(-Math.log10(gap))));
+}
 
 /** A small line with no axes, for a trend beside a number. The line is grey and the last point is in the accent. */
 export function Sparkline({
@@ -22,16 +44,20 @@ export function Sparkline({
   width = 120,
   height = 32,
   area = false,
+  placeholder = false,
   unit,
   format,
   className
 }: SparklineProps) {
-  const values = given.filter(Number.isFinite);
-  const name = values.length
-    ? `${label}: ${values.map((v) => formatValue(v, { unit, format })).join(", ")}`
-    : label;
-  const low = Math.min(...values);
-  const high = Math.max(...values);
+  const values = given
+    .filter(Number.isFinite)
+    .map((v) => Math.max(-LIMIT, Math.min(LIMIT, v)));
+  const digits = digitsToTell(values);
+  const said = values.length
+    ? `${label}: ${values.map((v) => formatValue(v, { unit, format }, digits)).join(", ")}`
+    : `${label}: no data`;
+  const name = placeholder ? `${PLACEHOLDER_TEXT}. ${said}` : said;
+  const [low, high] = range(values);
   const x = (i: number) =>
     values.length > 1
       ? PAD + (i / (values.length - 1)) * (width - PAD * 2)
