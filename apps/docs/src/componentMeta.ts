@@ -74,7 +74,11 @@ export interface ComponentDoc {
     | "member-card-video"
     | "member-card-picture"
     | "member-card-avatar"
-    | "thumb";
+    | "thumb"
+    | "bar-chart"
+    | "bar-chart-paired"
+    | "bar-chart-vertical"
+    | "bar-chart-placeholder";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -130,7 +134,8 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "ListGroup", slug: "list-group" },
       { name: "VideoPlayer", slug: "video-player" },
       { name: "WebhookCard", slug: "webhook-card" },
-      { name: "MemberCard", slug: "member-card" }
+      { name: "MemberCard", slug: "member-card" },
+      { name: "BarChart", slug: "bar-chart" }
     ]
   },
   {
@@ -977,6 +982,76 @@ function LayoutPicker() {
 
 <Meter value={62} label="Microphone" showValue />
 <Meter value={88} label="Server capacity" tone="warning" showValue />`
+  },
+  {
+    slug: "bar-chart",
+    name: "BarChart",
+    description:
+      "Bars for comparing a few numbers, with each value written at the end of its bar. Highlight a row to draw it in the accent, or add a whisker for a p95 or a range.",
+    importName: "BarChart",
+    preview: "bar-chart",
+    code: `import { BarChart } from "@gryt/ui";
+
+<BarChart
+  figure={1}
+  title="Round trip to the voice server"
+  caption="Median of a hundred pings, whisker to the p95."
+  unit="ms"
+  sort="ascending"
+  rows={[
+    { label: "Frankfurt", value: 31, whisker: 44 },
+    { label: "Stockholm", value: 18, whisker: 25 },
+    { label: "Your server", value: 6, whisker: 9, highlight: true }
+  ]}
+/>`,
+    examples: [
+      {
+        title: "Before and after",
+        note: "PairedBarChart puts the old and new number for each row side by side, with the new one in the accent.",
+        preview: "bar-chart-paired",
+        code: `import { PairedBarChart } from "@gryt/ui";
+
+<PairedBarChart
+  title="Memory use"
+  unit="MB"
+  labels={["Before", "After"]}
+  rows={[
+    { label: "Idle", before: 240, after: 60 },
+    { label: "In a call", before: 310, after: 85 }
+  ]}
+/>`
+      },
+      {
+        title: "Columns",
+        note: "For a handful of short labels, like days or versions.",
+        preview: "bar-chart-vertical",
+        code: `<BarChart
+  orientation="vertical"
+  title="Messages per day"
+  rows={[
+    { label: "Mon", value: 820 },
+    { label: "Tue", value: 940 },
+    { label: "Wed", value: 1210 },
+    { label: "Thu", value: 1080 },
+    { label: "Fri", value: 1530 }
+  ]}
+/>`
+      },
+      {
+        title: "Placeholder",
+        note: "For a draft. The chart and its caption both say the numbers aren't real yet.",
+        preview: "bar-chart-placeholder",
+        code: `<BarChart
+  placeholder
+  title="CPU in a call"
+  unit="%"
+  rows={[
+    { label: "Before", value: 9 },
+    { label: "After", value: 3, highlight: true }
+  ]}
+/>`
+      }
+    ]
   },
   {
     slug: "context-menu",
