@@ -11,6 +11,8 @@ import {
   wrapLabel
 } from "./chartScale";
 import { PieChart } from "./PieChart";
+import { Sparkline } from "./Sparkline";
+import { StatTile } from "./StatTile";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -662,5 +664,119 @@ describe("chart scale and values", () => {
     expect(formatValue(0.5, { unit: "s", format: (v) => v.toFixed(2) })).toBe(
       "0.50 s"
     );
+  });
+});
+
+describe("StatTile", () => {
+  it("works out the change from the old number", () => {
+    const { container } = render(
+      <StatTile
+        label="Memory when idle"
+        value={56}
+        unit="MB"
+        before={448}
+        better="lower"
+      />
+    );
+    expect(screen.getByRole("group")).toHaveAccessibleName(
+      "Memory when idle: 56 MB, \u221288% from 448 MB"
+    );
+    expect(screen.getByText("448 → 56 MB")).toBeInTheDocument();
+    expect(screen.getByText("\u221288%")).toHaveClass("text-gryt-success-11");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("colours a change for the worse red, and leaves it grey without a direction", () => {
+    const { rerender } = render(
+      <StatTile label="CPU" value={12} unit="%" before={8} better="lower" />
+    );
+    expect(screen.getByText("+50%")).toHaveClass("text-gryt-danger-11");
+    rerender(<StatTile label="CPU" value={12} unit="%" before={8} />);
+    expect(screen.getByText("+50%")).toHaveClass("text-gryt-muted");
+  });
+
+  it("keeps a decimal on small changes and takes a written delta instead", () => {
+    const { rerender } = render(
+      <StatTile label="t" value={103.4} before={100} />
+    );
+    expect(screen.getByText("+3.4%")).toBeInTheDocument();
+    rerender(
+      <StatTile label="t" value={0.8} unit="s" before={14} delta="17× faster" />
+    );
+    expect(screen.getByRole("group")).toHaveAccessibleName(
+      "t: 0.8 s, 17× faster from 14 s"
+    );
+  });
+
+  it("shows a dash for a number that isn't finite", () => {
+    render(<StatTile label="t" value={Number.NaN} unit="MB" before={10} />);
+    expect(screen.getByText("–")).toBeInTheDocument();
+    expect(screen.getByRole("group")).toHaveAccessibleName("t: no data");
+  });
+
+  it("says when the number is an example", () => {
+    render(<StatTile label="t" value={1} placeholder />);
+    expect(screen.getByRole("group")).toHaveAccessibleName(
+      "Example data, not measured yet. t: 1"
+    );
+    expect(
+      screen.getByText("Example data, not measured yet")
+    ).toBeInTheDocument();
+  });
+
+  it("draws a trend under the figures", () => {
+    render(
+      <StatTile label="Latency" value={18} unit="ms" trend={[31, 24, 18]} />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Latency trend: 31 ms, 24 ms, 18 ms"
+    );
+  });
+});
+
+describe("Sparkline", () => {
+  it("reads out every value and leaves out ones that aren't finite", () => {
+    const { container } = render(
+      <Sparkline label="Memory" unit="MB" values={[61, Number.NaN, 58, 56]} />
+    );
+    const name = "Memory: 61 MB, 58 MB, 56 MB";
+    expect(screen.getByRole("img")).toHaveAccessibleName(name);
+    expect(container.querySelector("title")).toHaveTextContent(name);
+    const points = container.querySelector("polyline")?.getAttribute("points");
+    expect(points?.split(" ")).toHaveLength(3);
+    expect(container.querySelector("circle")).toHaveClass("fill-(--gryt-chart-accent)");
+  });
+
+  it("puts the highest value at the top and the lowest at the bottom", () => {
+    const { container } = render(
+      <Sparkline label="t" values={[1, 3, 2]} height={32} />
+    );
+    const ys = (
+      container.querySelector("polyline")?.getAttribute("points") ?? ""
+    )
+      .split(" ")
+      .map((p) => Number(p.split(",")[1]));
+    expect(ys).toEqual([29, 3, 16]);
+  });
+
+  it("draws a flat series through the middle, and one value as a dot", () => {
+    const { container, rerender } = render(
+      <Sparkline label="t" values={[5, 5]} />
+    );
+    expect(container.querySelector("polyline")?.getAttribute("points")).toBe(
+      "3.00,16.00 117.00,16.00"
+    );
+    rerender(<Sparkline label="t" values={[5]} />);
+    expect(container.querySelector("polyline")).toBeNull();
+    expect(container.querySelector("circle")).toHaveAttribute("cx", "60");
+  });
+
+  it("fills under the line when asked, and renders on the server", () => {
+    expect(
+      renderToString(<Sparkline label="t" area values={[1, 2]} />)
+    ).toContain("<path");
+    expect(
+      renderToString(<Sparkline label="t" values={[1, 2]} />)
+    ).not.toContain("<path");
   });
 });

@@ -79,7 +79,12 @@ export interface ComponentDoc {
     | "bar-chart-paired"
     | "bar-chart-horizontal"
     | "bar-chart-placeholder"
-    | "pie-chart";
+    | "pie-chart"
+    | "stat-tile"
+    | "stat-tile-trend"
+    | "stat-tile-placeholder"
+    | "sparkline"
+    | "sparkline-area";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -137,7 +142,9 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "WebhookCard", slug: "webhook-card" },
       { name: "MemberCard", slug: "member-card" },
       { name: "BarChart", slug: "bar-chart" },
-      { name: "PieChart", slug: "pie-chart" }
+      { name: "PieChart", slug: "pie-chart" },
+      { name: "StatTile", slug: "stat-tile" },
+      { name: "Sparkline", slug: "sparkline" }
     ]
   },
   {
@@ -1075,6 +1082,78 @@ function LayoutPicker() {
     { label: "Translations", value: 4 }
   ]}
 />`
+  },
+  {
+    slug: "stat-tile",
+    name: "StatTile",
+    description:
+      "One number with its label. Give it the old number and it writes \"448 → 56 MB\" and works out the change, green or red depending on which way is better.",
+    importName: "StatTile",
+    preview: "stat-tile",
+    code: `import { StatTile } from "@gryt/ui";
+
+<StatTile
+  label="Memory when idle"
+  value={56}
+  unit="MB"
+  before={448}
+  better="lower"
+/>`,
+    examples: [
+      {
+        title: "With a trend",
+        note: "trend draws a sparkline under the figures, oldest value first.",
+        preview: "stat-tile-trend",
+        code: `<StatTile
+  label="Voice latency"
+  value={18}
+  unit="ms"
+  before={31}
+  better="lower"
+  trend={[31, 29, 30, 26, 24, 21, 19, 18]}
+/>`
+      },
+      {
+        title: "Placeholder",
+        note: "For a draft. The tile and its accessible name both say the number isn't real yet.",
+        preview: "stat-tile-placeholder",
+        code: `<StatTile
+  placeholder
+  label="Update install time"
+  value={0.8}
+  unit="s"
+  before={14}
+  better="lower"
+/>`
+      }
+    ]
+  },
+  {
+    slug: "sparkline",
+    name: "Sparkline",
+    description:
+      "A small line with no axes, for a trend next to a number. The line is grey and the last point is in the accent. Every value goes in its accessible name.",
+    importName: "Sparkline",
+    preview: "sparkline",
+    code: `import { Sparkline } from "@gryt/ui";
+
+<Sparkline
+  label="Memory over a week"
+  unit="MB"
+  values={[61, 58, 60, 57, 59, 56, 56]}
+/>`,
+    examples: [
+      {
+        title: "Filled",
+        note: "area fills under the line.",
+        preview: "sparkline-area",
+        code: `<Sparkline
+  area
+  label="Messages per day"
+  values={[820, 940, 1210, 1080, 1530, 990, 1300]}
+/>`
+      }
+    ]
   },
   {
     slug: "context-menu",

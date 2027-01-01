@@ -283,6 +283,10 @@ export type {
 } from "./components/Chart/BarChart";
 export { PieChart } from "./components/Chart/PieChart";
 export type { PieChartProps, PieChartSlice } from "./components/Chart/PieChart";
+export { Sparkline } from "./components/Chart/Sparkline";
+export type { SparklineProps } from "./components/Chart/Sparkline";
+export { StatTile } from "./components/Chart/StatTile";
+export type { StatTileProps } from "./components/Chart/StatTile";
 export { ListGroup, ListRow } from "./components/ListGroup/ListGroup";
 export type { ListGroupProps, ListRowLinkProps, ListRowProps, ListRowTone } from "./components/ListGroup/ListGroup";
 export { Steps } from "./components/Steps/Steps";
