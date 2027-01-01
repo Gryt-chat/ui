@@ -42,6 +42,12 @@ interface Bin {
 
 const MAX_BINS = 200;
 const SEAM = 1;
+const MARK_ROW = 14;
+const MARK_ROWS = 3;
+
+// How many steps v is past start, rounded so 0.3 / 0.1 lands on 3 and not 2.9999.
+const stepsFrom = (v: number, start: number, step: number) =>
+  Math.floor(Number(((v - start) / step).toPrecision(12)));
 
 function binValues(
   values: number[],
@@ -59,14 +65,15 @@ function binValues(
   if (!range || !Number.isFinite(range))
     step = niceScale(Math.abs(high) || 1).step;
   const start = Math.floor(low / step) * step;
-  const count = Math.max(1, Math.floor((high - start) / step) + 1);
+  const count = Math.max(1, stepsFrom(high, start, step) + 1);
   const bins = Array.from({ length: count }, (_, i) => ({
     from: start + i * step,
     to: start + (i + 1) * step,
     count: 0
   }));
   for (const v of values)
-    bins[Math.min(count - 1, Math.floor((v - start) / step))].count += 1;
+    bins[Math.min(count - 1, Math.max(0, stepsFrom(v, start, step)))].count +=
+      1;
   return { bins, step };
 }
 
@@ -110,7 +117,6 @@ export function Histogram({
     .join("; ");
 
   const left = columnsLeft(counts, {});
-  const top = 30;
   const bottom = COLUMNS_HEIGHT - 50;
   const edgeValues = bins.length
     ? [bins[0].from, ...bins.map((bin) => bin.to)]
@@ -122,6 +128,29 @@ export function Histogram({
   const high = bins.at(-1)?.to ?? 1;
   const x = (v: number) =>
     left + ((v - low) / (high - low)) * (width - left - right);
+  const rowEnds: number[] = [];
+  const placed = marks
+    .filter((mark) => Number.isFinite(mark.value))
+    .map((mark) => {
+      const before = mark.value < low;
+      const after = mark.value > high;
+      const at = x(Math.min(high, Math.max(low, mark.value)));
+      const words = truncate(
+        `${before ? "\u2190 " : ""}${mark.label} ${markText(mark.value)}${after ? " \u2192" : ""}`,
+        charsThatFit(120, 12)
+      );
+      const onLeft = !before && at > width - 130;
+      const from = onLeft ? at - 4 - textWidth(words, 12) : at + 4;
+      return { mark, at, words, onLeft, inside: !before && !after, from };
+    })
+    .sort((a, b) => a.from - b.from)
+    .map((m) => {
+      let row = rowEnds.findIndex((end) => end + 6 <= m.from);
+      if (row < 0) row = Math.min(MARK_ROWS - 1, rowEnds.length);
+      rowEnds[row] = m.from + textWidth(m.words, 12) + 8;
+      return { ...m, row };
+    });
+  const top = 30 + Math.max(0, rowEnds.length - 1) * MARK_ROW;
   const y = (v: number) => bottom - (v / counts.max) * (bottom - top);
   const inHighlight = (bin: Bin) =>
     !highlight ||
@@ -130,11 +159,6 @@ export function Histogram({
     1,
     Math.ceil(widest / Math.max(1, x(low + step) - x(low)))
   );
-  const shownMarks = marks.filter(
-    (mark) =>
-      Number.isFinite(mark.value) && mark.value >= low && mark.value <= high
-  );
-  const markOnLeft = (mark: HistogramMark) => x(mark.value) > width - 130;
   return (
     <ChartFrame
       {...frame}
@@ -173,28 +197,27 @@ export function Histogram({
           </text>
         ) : null
       )}
-      {shownMarks.map((mark, i) => (
+      {placed.map(({ mark, at, words, onLeft, inside, row }, i) => (
         <g key={i}>
           <title>{`${mark.label}: ${markText(mark.value)}`}</title>
-          <line
-            x1={x(mark.value)}
-            x2={x(mark.value)}
-            y1={top - 14}
-            y2={bottom}
-            className="stroke-gryt-text"
-            strokeDasharray="4 3"
-            strokeWidth={1.5}
-          />
+          {inside && (
+            <line
+              x1={at}
+              x2={at}
+              y1={16 + row * MARK_ROW}
+              y2={bottom}
+              className="stroke-gryt-text"
+              strokeDasharray="4 3"
+              strokeWidth={1.5}
+            />
+          )}
           <text
-            x={x(mark.value) + (markOnLeft(mark) ? -4 : 4)}
-            y={top - 18 + (i % 2) * 14}
-            textAnchor={markOnLeft(mark) ? "end" : "start"}
+            x={at + (onLeft ? -4 : 4)}
+            y={12 + row * MARK_ROW}
+            textAnchor={onLeft ? "end" : "start"}
             className="fill-gryt-text text-[12px]"
           >
-            {truncate(
-              `${mark.label} ${markText(mark.value)}`,
-              charsThatFit(120, 12)
-            )}
+            {words}
           </text>
         </g>
       ))}

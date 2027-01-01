@@ -2484,7 +2484,7 @@ describe("Histogram", () => {
     ]);
   });
 
-  it("draws marks as dashed lines named at the top, and skips ones outside", () => {
+  it("draws marks as dashed lines named at the top, and points at ones outside from the edge", () => {
     const { container } = render(
       <Histogram
         title="t"
@@ -2502,6 +2502,75 @@ describe("Histogram", () => {
     expect(screen.getByRole("img").getAttribute("aria-label")).toContain(
       "median 2.5; far 50"
     );
+    const far = screen.getByText("far 50 \u2192");
+    expect(far).toHaveAttribute("text-anchor", "end");
+    const bars = [...container.querySelectorAll("rect")].filter((r) =>
+      r.querySelector("title")
+    );
+    const last = bars[bars.length - 1];
+    const end =
+      Number(last.getAttribute("x")) + Number(last.getAttribute("width"));
+    expect(
+      Math.abs(Number(far.getAttribute("x")) - (end - 4))
+    ).toBeLessThanOrEqual(1);
+  });
+
+  it("points at a mark below the data from the left edge", () => {
+    render(
+      <Histogram
+        title="t"
+        bins={5}
+        values={[10, 12, 14]}
+        marks={[{ value: 1, label: "low" }]}
+      />
+    );
+    expect(screen.getByText("\u2190 low 1")).toHaveAttribute(
+      "text-anchor",
+      "start"
+    );
+  });
+
+  it("puts each value in its own range when the step is a decimal", () => {
+    render(
+      <Histogram
+        title="t"
+        bins={10}
+        values={[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]}
+      />
+    );
+    const name = screen.getByRole("img").getAttribute("aria-label") ?? "";
+    expect(name).toContain("0.2 to 0.3: 1, 0.3 to 0.4: 1");
+    expect(name.split(", ").every((part) => part.endsWith(": 1"))).toBe(true);
+  });
+
+  it("staggers marks that sit close together onto separate rows", () => {
+    const { container } = render(
+      <Histogram
+        title="t"
+        values={Array.from({ length: 100 }, (_, i) => i)}
+        marks={[
+          { value: 90, label: "d" },
+          { value: 52, label: "c" },
+          { value: 50, label: "a" },
+          { value: 51, label: "b" }
+        ]}
+      />
+    );
+    const spot = (words: string) => {
+      const t = screen.getByText(words);
+      return { x: Number(t.getAttribute("x")), y: Number(t.getAttribute("y")) };
+    };
+    const ys = ["a 50", "b 51", "c 52"].map((w) => spot(w).y);
+    expect(new Set(ys).size).toBe(3);
+    expect(spot("d 90").y).toBe(Math.min(...ys));
+    const lines = [...container.querySelectorAll("line[stroke-dasharray]")];
+    expect(lines).toHaveLength(4);
+    const tallest = Math.max(
+      ...[...container.querySelectorAll("rect")]
+        .filter((r) => r.querySelector("title"))
+        .map((r) => -Number(r.getAttribute("y")))
+    );
+    expect(-tallest).toBeGreaterThan(Math.max(...ys));
   });
 
   it("thins edge labels to fit a narrow chart", () => {
