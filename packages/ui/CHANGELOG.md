@@ -1,5 +1,22 @@
 # @gryt/ui
 
+## 0.60.0
+
+### Minor Changes
+
+- fa9d084: New `BarChart`, `PairedBarChart` and `PieChart`, drawn in SVG with no chart library. The bar charts draw columns by default and take `orientation="horizontal"` for bars. Each value is written on its bar, a bar can carry a whisker for a p95 or a range, and any unit works. `PairedBarChart` puts a before and an after side by side. `placeholder` puts a dashed "example data" band above a chart. Charts lay out at their container's width down to 320 px. Pie slices use five new colour tokens, `--gryt-chart-1` to `--gryt-chart-5`, with their own steps in `.light`.
+- 4f0c821: New `DotPlot`: every sample of each row as a dot, with a line at the median. Columns by default, or rows with `orientation="horizontal"`, and `sort` orders rows by median.
+- c7dacf8: New `Histogram`: how many values fall in each range, as touching columns. `bins` asks for about that many bars, `highlight` puts a range in the accent, and `marks` draws dashed lines at values like the median.
+- ec086aa: New `LineChart`: lines over a number or date axis, each named at its right end. Highlight one line to draw it in the accent, fill under them with `area`, and shade a stretch of the axis with `band`.
+- 20104b4: New `SlopeChart` and `DumbbellChart` for before and after. SlopeChart draws each row as a line from its old value to its new one, named at both ends. DumbbellChart draws two dots joined by a line, as columns by default or sideways with `orientation="horizontal"`.
+- c4ccb0b: New `StackedBarChart`: parts of a whole for each row, stacked in one bar. Columns by default, `orientation="horizontal"` for rows, and `percent` to show each part as its share.
+- 2505878: New `StatTile` and `Sparkline`. `StatTile` shows one number with its label. Give it the old number and it writes "448 → 56 MB" and works out the change, coloured by `better="lower"` or `"higher"`. `Sparkline` is a small line with no axes, and every value goes in its accessible name.
+- 3d8c86d: New `Timeline`: when each step starts and ends, one row each on a shared time axis, like a network waterfall.
+
+### Patch Changes
+
+- 20104b4: StackedBarChart scales every row by the same factor when totals pass 1e300, so rows stay comparable and the axis shows real numbers. The dashed "example data" outline uses a new `--gryt-chart-placeholder` token, which reaches 3:1 in the light theme too.
+
 ## 0.59.0
 
 ### Minor Changes
