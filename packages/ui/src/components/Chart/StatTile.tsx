@@ -1,3 +1,4 @@
+import { PiCheckCircleFill, PiWarningCircleFill } from "../../icons/icons";
 import { cn } from "../utils/cn";
 import { formatValue, PLACEHOLDER_TEXT } from "./chartScale";
 import type { ChartValueFormat } from "./chartScale";
@@ -9,9 +10,9 @@ export interface StatTileProps extends ChartValueFormat {
   value: number;
   /** The old number. Adds "448 → 56 MB" under the value and works out the change. */
   before?: number;
-  /** Which way is good. Marks the change better or worse, in words and colour; without it the change stays grey. */
+  /** Which way is good. Marks the change green with a check or red with a warning, and says better or worse to screen readers; without it the change stays grey. */
   better?: "lower" | "higher";
-  /** Replaces the worked-out change, as in "5× faster". */
+  /** Replaces the worked-out change, as in "84% smaller". */
   delta?: string;
   /** Oldest first, drawn as a sparkline under the figures. */
   trend?: number[];
@@ -20,18 +21,16 @@ export interface StatTileProps extends ChartValueFormat {
   className?: string;
 }
 
-const MINUS = "\u2212";
-
 function change(before: number, value: number): number | undefined {
   if (before === 0) return undefined;
   return ((value - before) / Math.abs(before)) * 100;
 }
 
 function percent(p: number): string {
-  if (p === 0) return "0%";
+  if (p === 0) return "no change";
   const size = p < 0 && p > -100 ? Math.min(99, Math.abs(p)) : Math.abs(p);
   const text = formatValue(size, { unit: "%" }, size < 10 ? 1 : 0);
-  return `${p < 0 ? MINUS : "+"}${text}`;
+  return `${text} ${p < 0 ? "lower" : "higher"}`;
 }
 
 /** One number with its label, and optionally where it came from and a trend. */
@@ -63,12 +62,17 @@ export function StatTile({
   let verdict: string | undefined;
   if (good !== undefined) verdict = good ? "better" : "worse";
   const withUnit = (v: number) => formatValue(v, { unit, format });
-  const fromText = [deltaText, old !== undefined && `from ${withUnit(old)}`]
+  const against =
+    deltaText && (delta !== undefined || p !== 0) ? "than" : "from";
+  const compared = [
+    deltaText,
+    old !== undefined && `${against} ${withUnit(old)}`
+  ]
     .filter(Boolean)
     .join(" ");
   const said = [
     `${label}: ${finite ? withUnit(value) : "no data"}`,
-    fromText,
+    compared,
     verdict
   ]
     .filter(Boolean)
@@ -112,8 +116,19 @@ export function StatTile({
               good === false && "text-gryt-danger-11"
             )}
           >
+            {good === true && (
+              <PiCheckCircleFill
+                aria-hidden
+                className="mr-1 inline align-[-0.125em]"
+              />
+            )}
+            {good === false && (
+              <PiWarningCircleFill
+                aria-hidden
+                className="mr-1 inline align-[-0.125em]"
+              />
+            )}
             {deltaText}
-            {verdict && <span className="ml-1 font-normal">{verdict}</span>}
           </span>
         )}
       </span>

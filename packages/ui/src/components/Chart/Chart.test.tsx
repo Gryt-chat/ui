@@ -785,38 +785,39 @@ describe("StatTile", () => {
   const changeText = (container: HTMLElement) =>
     container.querySelector(".text-sm.font-semibold")?.textContent;
 
-  it("works out the change from the old number and says which way is better", () => {
+  it("shows the change as a direction and tells screen readers which way is better", () => {
     const { container } = render(
       <StatTile
-        label="Memory when idle"
-        value={56}
+        label="Windows download"
+        value={25}
         unit="MB"
-        before={448}
+        before={155}
         better="lower"
       />
     );
     expect(tileName()?.textContent).toBe(
-      "Memory when idle: 56 MB, \u221288% from 448 MB, better"
+      "Windows download: 25 MB, 84% lower than 155 MB, better"
     );
-    expect(screen.getByText("448 → 56 MB")).toBeInTheDocument();
-    expect(changeText(container)).toBe("\u221288%better");
-    expect(container.querySelector(".text-gryt-success-11")).not.toBeNull();
-    expect(container.querySelector("svg")).toBeNull();
+    expect(screen.getByText("155 → 25 MB")).toBeInTheDocument();
+    expect(changeText(container)).toBe("84% lower");
+    const change = container.querySelector(".text-gryt-success-11");
+    expect(change?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("says worse in words as well as red, and stays grey without a direction", () => {
+  it("marks a change for the worse in red with an icon, and stays grey and plain without a direction", () => {
     const { container, rerender } = render(
       <StatTile label="CPU" value={12} unit="%" before={8} better="lower" />
     );
-    expect(tileName()?.textContent).toBe("CPU: 12%, +50% from 8%, worse");
-    expect(container.querySelector(".text-gryt-danger-11")).toHaveTextContent(
-      "+50%worse"
-    );
+    expect(tileName()?.textContent).toBe("CPU: 12%, 50% higher than 8%, worse");
+    const worse = container.querySelector(".text-gryt-danger-11");
+    expect(worse).toHaveTextContent(/^50% higher$/);
+    expect(worse?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     rerender(<StatTile label="CPU" value={12} unit="%" before={8} />);
-    expect(tileName()?.textContent).toBe("CPU: 12%, +50% from 8%");
-    expect(
-      container.querySelector(".text-gryt-muted.font-semibold")
-    ).toHaveTextContent("+50%");
+    expect(tileName()?.textContent).toBe("CPU: 12%, 50% higher than 8%");
+    const plain = container.querySelector(".text-gryt-muted.font-semibold");
+    expect(plain).toHaveTextContent(/^50% higher$/);
+    expect(plain?.querySelector("svg")).toBeNull();
   });
 
   it("writes a percent unit against the number", () => {
@@ -828,21 +829,21 @@ describe("StatTile", () => {
     expect(spans).not.toContain("%");
   });
 
-  it("writes no change as a grey 0% with no verdict", () => {
+  it("writes no change in grey with no verdict", () => {
     const { container } = render(
       <StatTile label="t" value={5} before={5} better="lower" />
     );
-    expect(changeText(container)).toBe("0%");
-    expect(
-      container.querySelector(".text-gryt-muted.font-semibold")
-    ).not.toBeNull();
-    expect(tileName()?.textContent).toBe("t: 5, 0% from 5");
+    expect(changeText(container)).toBe("no change");
+    const plain = container.querySelector(".text-gryt-muted.font-semibold");
+    expect(plain).not.toBeNull();
+    expect(plain?.querySelector("svg")).toBeNull();
+    expect(tileName()?.textContent).toBe("t: 5, no change from 5");
   });
 
   it("measures the change against the size of a negative old number", () => {
     render(<StatTile label="t" value={-5} before={-10} better="higher" />);
     expect(tileName()?.textContent).toBe(
-      "t: \u22125, +50% from \u221210, better"
+      "t: \u22125, 50% higher than \u221210, better"
     );
   });
 
@@ -850,9 +851,9 @@ describe("StatTile", () => {
     const { rerender } = render(
       <StatTile label="t" value={103.4} before={100} />
     );
-    expect(tileName()?.textContent).toBe("t: 103.4, +3.4% from 100");
+    expect(tileName()?.textContent).toBe("t: 103.4, 3.4% higher than 100");
     rerender(<StatTile label="t" value={0.2} before={1000} />);
-    expect(tileName()?.textContent).toBe("t: 0.2, \u221299% from 1,000");
+    expect(tileName()?.textContent).toBe("t: 0.2, 99% lower than 1,000");
   });
 
   it("gives no change from zero but still says the old number", () => {
@@ -866,12 +867,30 @@ describe("StatTile", () => {
 
   it("takes a written delta instead, but not for a number that isn't finite", () => {
     const { rerender } = render(
-      <StatTile label="t" value={0.8} unit="s" before={14} delta="17× faster" />
+      <StatTile
+        label="t"
+        value={25}
+        unit="MB"
+        before={155}
+        better="lower"
+        delta="84% smaller"
+      />
     );
-    expect(tileName()?.textContent).toBe("t: 0.8 s, 17× faster from 14 s");
-    rerender(<StatTile label="t" value={Number.NaN} delta="17× faster" />);
+    expect(tileName()?.textContent).toBe(
+      "t: 25 MB, 84% smaller than 155 MB, better"
+    );
+    expect(screen.getByText("84% smaller")).toHaveClass("text-gryt-success-11");
+    rerender(<StatTile label="t" value={Number.NaN} delta="84% smaller" />);
     expect(tileName()?.textContent).toBe("t: no data");
-    expect(screen.queryByText("17× faster")).toBeNull();
+    expect(screen.queryByText("84% smaller")).toBeNull();
+  });
+
+  it("treats an empty delta as no change text", () => {
+    const { container } = render(
+      <StatTile label="t" value={25} unit="MB" before={155} delta="" />
+    );
+    expect(tileName()?.textContent).toBe("t: 25 MB, from 155 MB");
+    expect(changeText(container)).toBeUndefined();
   });
 
   it("ignores an old number that isn't finite", () => {
