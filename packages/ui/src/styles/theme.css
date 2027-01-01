@@ -260,6 +260,8 @@
        highlighted and plain still differ in greyscale. .light has its own steps. */
     --gryt-chart-accent: var(--gryt-accent);
     --gryt-chart-muted: color-mix(in srgb, var(--gryt-neutral-9) 80%, var(--gryt-neutral-10));
+    /* The dashed "example data" outline, 3:1 on the page and every surface. */
+    --gryt-chart-placeholder: var(--gryt-danger);
     /* Chart series, in this order. Checked for colour-blind separation and 3:1 on the page
        and on a surface, in both sets; .light has its own steps. */
     --gryt-chart-1: #938cf4;
@@ -730,6 +732,7 @@
   --color-gryt-unread: #d15c56;
   --gryt-chart-accent: var(--gryt-accent-11);
   --gryt-chart-muted: var(--gryt-neutral-10);
+  --gryt-chart-placeholder: var(--gryt-danger-10);
   --gryt-chart-1: #6e60d2;
   --gryt-chart-2: #d24d42;
   --gryt-chart-3: #1c7eab;

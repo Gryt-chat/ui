@@ -1204,7 +1204,7 @@ function LayoutPicker() {
     examples: [
       {
         title: "Dates, a band and a fill",
-        note: "Dates on x are written as \"Jan 5\" unless you pass formatX. band shades a stretch of the axis.",
+        note: "Dates on x are written as \"Jan 5\" unless you pass formatX. band shades a stretch of the axis. Days made with new Date(y, m, d) are read in local time. Where summer time starts at midnight, like in Beirut, that day's midnight doesn't exist, so build days with Date.UTC or from date-only strings like \"2027-01-05\" instead.",
         preview: "line-chart-dates",
         code: `<LineChart
   area

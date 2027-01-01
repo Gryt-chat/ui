@@ -87,7 +87,7 @@ export function StatTile({
       {placeholder && (
         <span
           aria-hidden
-          className="mb-1 rounded-md border border-dashed border-gryt-danger bg-gryt-danger-3 px-2 py-1 text-center text-xs font-bold text-gryt-danger-11 uppercase"
+          className="mb-1 rounded-md border border-dashed border-(--gryt-chart-placeholder) bg-gryt-danger-3 px-2 py-1 text-center text-xs font-bold text-gryt-danger-11 uppercase"
         >
           {PLACEHOLDER_TEXT}
         </span>

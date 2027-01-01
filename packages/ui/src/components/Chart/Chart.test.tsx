@@ -150,7 +150,83 @@ describe("BarChart", () => {
   });
 });
 
+const legendShift = (container: HTMLElement) => {
+  const swatches = [...container.querySelectorAll("rect")].filter(
+    (r) => r.getAttribute("width") === "12"
+  );
+  const legendRows = new Set(swatches.map((r) => r.getAttribute("y"))).size;
+  const moved = container.querySelector('g[transform^="translate(0 "]');
+  const shift = Number(
+    /translate\(0 ([\d.]+)\)/.exec(moved?.getAttribute("transform") ?? "")?.[1]
+  );
+  return { legendRows, shift };
+};
+
 describe("BarChart with awkward data", () => {
+  it("writes a negative as it is at the end of a sideways bar", () => {
+    render(
+      <BarChart
+        title="t"
+        orientation="horizontal"
+        rows={[
+          { label: "a", value: -20 },
+          { label: "b", value: 5 }
+        ]}
+      />
+    );
+    expect(screen.getByText("\u221220")).toBeInTheDocument();
+  });
+
+  it("writes a paired negative on the chart, in columns and sideways", () => {
+    const { unmount } = render(
+      <PairedBarChart title="t" rows={[{ label: "a", before: -2, after: 3 }]} />
+    );
+    expect(screen.getByText("\u22122")).toBeInTheDocument();
+    unmount();
+    render(
+      <PairedBarChart
+        title="t"
+        orientation="horizontal"
+        rows={[{ label: "a", before: -2, after: 3 }]}
+      />
+    );
+    expect(screen.getByText("\u22122")).toBeInTheDocument();
+  });
+
+  it("measures column labels by the value written, not the one drawn", () => {
+    atWidth(320);
+    const { container } = render(
+      <BarChart
+        title="t"
+        rows={[
+          { label: "a", value: -123456789 },
+          ...Array.from({ length: 7 }, (_, i) => ({
+            label: `r${String(i)}`,
+            value: 1
+          }))
+        ]}
+      />
+    );
+    const written = [...container.querySelectorAll("text")].map(
+      (t) => t.textContent
+    );
+    expect(written).not.toContain("\u2212123,456,789");
+  });
+
+  it("moves the plot down by the height of a wrapped legend", () => {
+    atWidth(320);
+    const { container } = render(
+      <PairedBarChart
+        title="t"
+        labels={["Old desktop app, idle", "New desktop app, idle"]}
+        rows={[{ label: "a", before: 2, after: 3 }]}
+      />
+    );
+    const { legendRows, shift } = legendShift(container);
+    expect(legendRows).toBeGreaterThan(1);
+    expect(shift).toBe(24 + 22 * (legendRows - 1));
+  });
+
   it("gives ticks enough decimals to tell them apart", () => {
     const { container } = render(
       <BarChart
@@ -913,7 +989,7 @@ describe("Sparkline", () => {
       "Example data, not measured yet. t: 1"
     );
     expect(document.querySelector("rect[stroke-dasharray]")).toHaveClass(
-      "stroke-gryt-danger"
+      "stroke-(--gryt-chart-placeholder)"
     );
   });
 
@@ -1644,6 +1720,59 @@ describe("StackedBarChart", () => {
       Number(r.getAttribute("y")) + Number(r.getAttribute("height"));
     expect(bottom(low)).toBeCloseTo(220);
     expect(Number(low.getAttribute("y")) - bottom(high)).toBeCloseTo(1.5);
+  });
+
+  it("draws nothing for an empty part sideways", () => {
+    const { container } = render(
+      <StackedBarChart
+        title="t"
+        orientation="horizontal"
+        series={series}
+        rows={[{ label: "r", values: [0, 10, 10] }]}
+      />
+    );
+    expect(parts(container)).toHaveLength(2);
+    expect(parts(container)[0].getAttribute("fill")).toBe(chartColor(1));
+  });
+
+  it("moves the plot down by the height of a wrapped legend, both ways", () => {
+    atWidth(320);
+    const long = ["Text messages", "Images", "Voice notes", "Reactions"];
+    for (const orientation of ["vertical", "horizontal"] as const) {
+      const { container, unmount } = render(
+        <StackedBarChart
+          title="t"
+          orientation={orientation}
+          series={long}
+          rows={rows}
+        />
+      );
+      const { legendRows, shift } = legendShift(container);
+      expect(legendRows).toBeGreaterThan(1);
+      expect(shift).toBe(24 + 22 * (legendRows - 1));
+      unmount();
+    }
+  });
+
+  it("scales every row by the same factor past 1e300, with real numbers on the axis", () => {
+    const { container } = render(
+      <StackedBarChart
+        title="t"
+        orientation="horizontal"
+        format={(v) => v.toExponential(1)}
+        series={["a", "b"]}
+        rows={[
+          { label: "big", values: [1e300, 1e300] },
+          { label: "half", values: [1e300, 0] }
+        ]}
+      />
+    );
+    const [a, b, c] = parts(container);
+    const length = (r: Element) => Number(r.getAttribute("width"));
+    expect(length(c)).toBeCloseTo(length(a), 5);
+    expect(length(a) + length(b)).toBeGreaterThan(length(c) * 1.9);
+    const biggestTick = Math.max(...tickTexts(container).map((t) => Number(t)));
+    expect(biggestTick).toBeGreaterThanOrEqual(2e300);
   });
 
   it("leaves a seam between parts sideways too", () => {
