@@ -1335,4 +1335,126 @@ describe("LineChart", () => {
     expect(widths).toEqual(["1.5", "2.5"]);
     expect(container.querySelector("path")).toBeNull();
   });
+
+  describe("date labels", () => {
+    const zone = process.env.TZ;
+    afterEach(() => {
+      process.env.TZ = zone;
+    });
+    const chart = (days: Date[]) => (
+      <LineChart
+        title="t"
+        series={[{ label: "a", points: days.map((x, i) => ({ x, y: i })) }]}
+      />
+    );
+
+    it("writes local-midnight days in local time, across a DST change", () => {
+      process.env.TZ = "Europe/Oslo";
+      const { container } = render(
+        chart([27, 28, 29].map((d) => new Date(2027, 2, d)))
+      );
+      expect(xTickText(container)).toEqual(["Mar 27", "Mar 28", "Mar 29"]);
+    });
+
+    it("writes UTC-midnight days in UTC, west of UTC too", () => {
+      process.env.TZ = "America/New_York";
+      const { container } = render(
+        chart([1, 2, 3].map((d) => new Date(Date.UTC(2027, 0, d))))
+      );
+      expect(xTickText(container)).toEqual(["Jan 1", "Jan 2", "Jan 3"]);
+    });
+  });
+
+  it("skips a band whose kind doesn't match the x axis", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        band={{ from: new Date(0), to: new Date(5) }}
+        series={[{ label: "a", points: [0, 5, 10].map((x) => ({ x, y: x })) }]}
+      />
+    );
+    expect(container.querySelector("rect.opacity-10")).toBeNull();
+  });
+
+  it("writes a negative in the point's title and the end label", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={[
+          {
+            label: "a",
+            points: [
+              { x: 0, y: 5 },
+              { x: 1, y: -4 }
+            ]
+          }
+        ]}
+      />
+    );
+    const titles = [...container.querySelectorAll("circle > title")].map(
+      (t) => t.textContent
+    );
+    expect(titles[1]).toBe("a, 1: \u22124");
+    expect(endLabels(container)[0]).toHaveTextContent("a\u22124");
+  });
+
+  it("starts a leader just past the end of its line", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={[
+          { label: "long", points: [0, 1, 2].map((x) => ({ x, y: 5 })) },
+          { label: "short", points: [0, 1].map((x) => ({ x, y: 9 })) }
+        ]}
+      />
+    );
+    const leader = container.querySelector("line[stroke-dasharray]");
+    const shortEnd = [...container.querySelectorAll("circle")].at(-1);
+    expect(Number(leader?.getAttribute("x1"))).toBeCloseTo(
+      Number(shortEnd?.getAttribute("cx")) + 6
+    );
+  });
+
+  it("closes each run's area at that run's own ends, and draws no line for a lone point", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        area
+        series={[
+          {
+            label: "a",
+            points: [0, 1, 2, 3, 4, 5].map((x) => ({
+              x,
+              y: x === 2 || x === 4 ? Number.NaN : 10
+            }))
+          }
+        ]}
+      />
+    );
+    expect(container.querySelectorAll("polyline")).toHaveLength(1);
+    const paths = [...container.querySelectorAll("path")];
+    expect(paths).toHaveLength(1);
+    const dots = [...container.querySelectorAll("circle")].map((c) =>
+      Number(c.getAttribute("cx")).toFixed(2)
+    );
+    const d = paths[0].getAttribute("d") ?? "";
+    expect(d).toContain(`L${dots[1]},232L${dots[0]},232Z`);
+  });
+
+  it("never crowds the last tick, whatever the count", () => {
+    atWidth(320);
+    for (let n = 5; n <= 60; n++) {
+      const points = Array.from({ length: n }, (_, i) => ({ x: i, y: i }));
+      const { container, unmount } = render(
+        <LineChart title="t" series={[{ label: "a", points }]} />
+      );
+      const xs = [...container.querySelectorAll('text[y="250"]')].map((t) =>
+        Number(t.getAttribute("x"))
+      );
+      const widest = textWidth(String(n - 1), 12) + 12;
+      for (let i = 1; i < xs.length; i++)
+        expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(widest - 0.01);
+      unmount();
+    }
+  });
 });

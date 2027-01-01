@@ -32,7 +32,7 @@ export interface LineChartProps extends ChartFrameProps, ChartValueFormat {
   series: LineChartSeries[];
   /** Fills under each line. */
   area?: boolean;
-  /** Writes an x value. Dates default to "Jan 5", numbers to plain digits. Points whose x isn't the same kind as the first one are left out. */
+  /** Writes an x value. Dates default to "Jan 5", in local time when every date is a local midnight and in UTC otherwise. Points whose x isn't the same kind as the first one are left out, and so is a band that doesn't match. */
   formatX?: (x: LineChartX) => string;
   /** A shaded stretch of the x axis, such as the week a change shipped. */
   band?: { from: LineChartX; to: LineChartX; label?: string };
@@ -78,14 +78,22 @@ function runsOf(line: LineChartSeries, dates: boolean): Point[][] {
   return runs.filter((r) => r.length > 0);
 }
 
-function defaultX(x: LineChartX): string {
+function defaultX(x: LineChartX, timeZone: string | undefined): string {
   if (x instanceof Date)
     return x.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
-      timeZone: "UTC"
+      timeZone
     });
   return formatValue(x, {}, 2);
+}
+
+const atLocalMidnight = (d: Date) =>
+  d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0;
+
+// Days built with new Date(y, m, d) are local midnights; written in UTC they'd show a day early east of UTC.
+function dayZone(days: Date[]): string | undefined {
+  return days.length > 0 && days.every(atLocalMidnight) ? undefined : "UTC";
 }
 
 function spreadApart(ys: number[]): number[] {
@@ -110,7 +118,7 @@ function spreadApart(ys: number[]): number[] {
 export function LineChart({
   series: given,
   area = false,
-  formatX = defaultX,
+  formatX: givenFormatX,
   band,
   unit,
   format,
@@ -130,6 +138,10 @@ export function LineChart({
     })
     .filter((line) => line.points.length > 0);
   const all = series.flatMap((line) => line.points);
+  const zone = dayZone(
+    all.flatMap((p) => (p.raw instanceof Date ? [p.raw] : []))
+  );
+  const formatX = givenFormatX ?? ((v: LineChartX) => defaultX(v, zone));
   const scale = niceScale(Math.max(0, ...all.map((p) => p.y)));
   const digits = valueDigits(scale);
   const xs = [...new Set(all.map((p) => p.x))].sort((a, b) => a - b);
@@ -188,7 +200,11 @@ export function LineChart({
     )
     .join("; ");
   let bandX: [number, number] | undefined;
-  if (band && highX > lowX) {
+  const bandKind =
+    band &&
+    band.from instanceof Date === dates &&
+    band.to instanceof Date === dates;
+  if (band && bandKind && highX > lowX) {
     const [from, to] = [xNumber(band.from), xNumber(band.to)].sort(
       (a, b) => a - b
     );
