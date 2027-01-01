@@ -84,7 +84,10 @@ export interface ComponentDoc {
     | "stat-tile-trend"
     | "stat-tile-placeholder"
     | "sparkline"
-    | "sparkline-area";
+    | "sparkline-area"
+    | "line-chart"
+    | "line-chart-dates"
+    | "line-chart-series";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -144,7 +147,8 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "BarChart", slug: "bar-chart" },
       { name: "PieChart", slug: "pie-chart" },
       { name: "StatTile", slug: "stat-tile" },
-      { name: "Sparkline", slug: "sparkline" }
+      { name: "Sparkline", slug: "sparkline" },
+      { name: "LineChart", slug: "line-chart" }
     ]
   },
   {
@@ -1151,6 +1155,81 @@ function LayoutPicker() {
   area
   label="Messages per day"
   values={[820, 940, 1210, 1080, 1530, 990, 1300]}
+/>`
+      }
+    ]
+  },
+  {
+    slug: "line-chart",
+    name: "LineChart",
+    description:
+      "Lines over a number or date axis, each named at its right end, so there's no legend to look up. Highlight one to draw it in the accent with the rest in grey.",
+    importName: "LineChart",
+    preview: "line-chart",
+    code: `import { LineChart } from "@gryt/ui";
+
+<LineChart
+  figure={2}
+  title="Memory during a call"
+  caption="One call, sampled every five minutes."
+  unit="MB"
+  formatX={(x) => \`\${x} min\`}
+  series={[
+    {
+      label: "Old app",
+      points: [0, 5, 10, 15, 20, 25, 30].map((x, i) => ({
+        x,
+        y: [448, 470, 495, 512, 530, 548, 561][i]
+      }))
+    },
+    {
+      label: "New app",
+      highlight: true,
+      points: [0, 5, 10, 15, 20, 25, 30].map((x, i) => ({
+        x,
+        y: [56, 58, 59, 60, 61, 61, 62][i]
+      }))
+    }
+  ]}
+/>`,
+    examples: [
+      {
+        title: "Dates, a band and a fill",
+        note: "Dates on x are written as \"Jan 5\" unless you pass formatX. band shades a stretch of the axis.",
+        preview: "line-chart-dates",
+        code: `<LineChart
+  area
+  title="Messages per day"
+  band={{
+    from: new Date("2027-01-03"),
+    to: new Date("2027-01-05"),
+    label: "Launch"
+  }}
+  series={[
+    {
+      label: "Messages",
+      points: [820, 940, 1210, 1380, 1530, 1290, 1300].map((y, i) => ({
+        x: new Date(Date.UTC(2027, 0, 1 + i)),
+        y
+      }))
+    }
+  ]}
+/>`
+      },
+      {
+        title: "Several series",
+        note: "With nothing highlighted, each line takes the next chart colour.",
+        preview: "line-chart-series",
+        code: `<LineChart
+  placeholder
+  title="Latency by stream"
+  unit="ms"
+  formatX={(x) => \`Week \${x}\`}
+  series={[
+    { label: "Voice", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [38, 35, 33, 31][i] })) },
+    { label: "Video", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [24, 22, 20, 18][i] })) },
+    { label: "Screen share", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [52, 49, 47, 44][i] })) }
+  ]}
 />`
       }
     ]

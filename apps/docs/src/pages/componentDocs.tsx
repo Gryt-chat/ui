@@ -42,6 +42,7 @@ import {
   ListRow,
   Meter,
   PairedBarChart,
+  LineChart,
   PieChart,
   Sparkline,
   StatTile,
@@ -972,6 +973,74 @@ export function ComponentPreview({
             area
             label="Messages per day"
             values={[820, 940, 1210, 1080, 1530, 990, 1300]}
+          />
+        </div>
+      );
+    case "line-chart":
+      return (
+        <div className="w-full max-w-2xl">
+          <LineChart
+            figure={2}
+            title="Memory during a call"
+            caption="One call, sampled every five minutes."
+            unit="MB"
+            formatX={(x) => `${x} min`}
+            series={[
+              {
+                label: "Old app",
+                points: [0, 5, 10, 15, 20, 25, 30].map((x, i) => ({
+                  x,
+                  y: [448, 470, 495, 512, 530, 548, 561][i]
+                }))
+              },
+              {
+                label: "New app",
+                highlight: true,
+                points: [0, 5, 10, 15, 20, 25, 30].map((x, i) => ({
+                  x,
+                  y: [56, 58, 59, 60, 61, 61, 62][i]
+                }))
+              }
+            ]}
+          />
+        </div>
+      );
+    case "line-chart-dates":
+      return (
+        <div className="w-full max-w-2xl">
+          <LineChart
+            area
+            title="Messages per day"
+            band={{
+              from: new Date("2027-01-03"),
+              to: new Date("2027-01-05"),
+              label: "Launch"
+            }}
+            series={[
+              {
+                label: "Messages",
+                points: [820, 940, 1210, 1380, 1530, 1290, 1300].map((y, i) => ({
+                  x: new Date(Date.UTC(2027, 0, 1 + i)),
+                  y
+                }))
+              }
+            ]}
+          />
+        </div>
+      );
+    case "line-chart-series":
+      return (
+        <div className="w-full max-w-2xl">
+          <LineChart
+            placeholder
+            title="Latency by stream"
+            unit="ms"
+            formatX={(x) => `Week ${x}`}
+            series={[
+              { label: "Voice", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [38, 35, 33, 31][i] })) },
+              { label: "Video", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [24, 22, 20, 18][i] })) },
+              { label: "Screen share", points: [1, 2, 3, 4].map((x, i) => ({ x, y: [52, 49, 47, 44][i] })) }
+            ]}
           />
         </div>
       );
