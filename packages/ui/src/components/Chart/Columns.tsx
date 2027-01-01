@@ -42,7 +42,6 @@ export function Columns({
   width: number;
   top?: number;
 }) {
-  const labels = tickLabels(scale, value);
   const left = columnsLeft(scale, value);
   const bottom = COLUMNS_HEIGHT - 50;
   const slot = (width - left - 8) / Math.max(1, groups.length);
@@ -61,26 +60,7 @@ export function Columns({
   const valueText = (v: number) => (shown ? formatValue(v, shown, digits) : "");
   return (
     <g>
-      {ticks(scale).map((t, i) => (
-        <g key={i}>
-          <line
-            x1={left}
-            x2={width - 8}
-            y1={y(t)}
-            y2={y(t)}
-            className="stroke-gryt-border"
-          />
-          <text
-            x={left - 8}
-            y={y(t)}
-            textAnchor="end"
-            dominantBaseline="middle"
-            className="fill-gryt-muted text-[12px] tabular-nums"
-          >
-            {labels[i]}
-          </text>
-        </g>
-      ))}
+      <ColumnGrid scale={scale} value={value} width={width} y={y} />
       {groups.map((group, i) => {
         const cx = left + slot * (i + 0.5);
         const start = cx - (group.bars.length * (barWidth + GAP) - GAP) / 2;
@@ -160,13 +140,53 @@ export function Columns({
   );
 }
 
+/** Value gridlines and their labels for a columns chart. */
+export function ColumnGrid({
+  scale,
+  value,
+  width,
+  y
+}: {
+  scale: Scale;
+  value: ChartValueFormat;
+  width: number;
+  y: (value: number) => number;
+}) {
+  const labels = tickLabels(scale, value);
+  const left = columnsLeft(scale, value);
+  return (
+    <g>
+      {ticks(scale).map((t, i) => (
+        <g key={i}>
+          <line
+            x1={left}
+            x2={width - 8}
+            y1={y(t)}
+            y2={y(t)}
+            className="stroke-gryt-border"
+          />
+          <text
+            x={left - 8}
+            y={y(t)}
+            textAnchor="end"
+            dominantBaseline="middle"
+            className="fill-gryt-muted text-[12px] tabular-nums"
+          >
+            {labels[i]}
+          </text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** Swatches and names in one row above a chart, for series the labels don't already name. */
 export function ChartLegend({
   items,
   left = 0,
   width
 }: {
-  items: Array<{ label: string; className: string }>;
+  items: Array<{ label: string; className?: string; color?: string }>;
   left?: number;
   width: number;
 }) {
@@ -190,6 +210,7 @@ export function ChartLegend({
               width={12}
               height={12}
               rx={3}
+              fill={item.color}
               className={item.className}
             />
             <text
