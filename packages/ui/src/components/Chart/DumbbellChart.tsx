@@ -117,6 +117,8 @@ export function DumbbellChart({
     className: DOT_CLASS[j]
   }));
   const frameProps = { ...frame, frameRef, width, label };
+  const named = (v: number, j: number, fmt: ChartValueFormat = value) =>
+    `${labels[j]} ${formatValue(v, fmt, digits)}`;
   const title = (row: (typeof rows)[number], j: number) =>
     `${row.label}, ${labels[j]}: ${formatValue(row.real[j], value, digits)}`;
 
@@ -130,9 +132,7 @@ export function DumbbellChart({
     const y = (v: number) => bottom - (v / scale.max) * (bottom - top);
     const fits = (fmt: ChartValueFormat) =>
       rows.every((row) =>
-        row.real.every(
-          (v) => textWidth(formatValue(v, fmt, digits)) <= slot - 6
-        )
+        row.real.every((v, j) => textWidth(named(v, j, fmt)) <= slot - 6)
       );
     const shown = [value, { format: value.format }].find(fits);
     return (
@@ -155,9 +155,7 @@ export function DumbbellChart({
                   strokeWidth={2}
                 />
                 {row.drawn.map((_, j) => {
-                  const words = shown
-                    ? formatValue(row.real[j], shown, digits)
-                    : "";
+                  const words = shown ? named(row.real[j], j, shown) : "";
                   const spot = shown
                     ? columnSpot(
                         cx,
@@ -221,7 +219,7 @@ export function DumbbellChart({
   const right = Math.max(
     40,
     ...rows.flatMap((row) =>
-      row.real.map((v) => textWidth(formatValue(v, value, digits)) + 16)
+      row.real.map((v, j) => textWidth(named(v, j)) + 16)
     )
   );
   const height = legendSize + rows.length * ROW + 30;
@@ -262,7 +260,7 @@ export function DumbbellChart({
                 strokeWidth={2}
               />
               {xs.map((at, j) => {
-                const words = formatValue(row.real[j], value, digits);
+                const words = named(row.real[j], j);
                 const spot = rowSpot(
                   at,
                   mid,

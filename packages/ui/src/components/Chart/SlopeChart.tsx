@@ -32,8 +32,9 @@ export interface SlopeChartProps extends ChartFrameProps, ChartValueFormat {
 
 const HEIGHT = 280;
 const TOP = 44;
-const BOTTOM = HEIGHT - 14;
 const GAP = 20;
+const PAD = 16;
+const SMALL = 11;
 
 /** Each row as a line from its old value on the left to its new one on the right, named at both ends. */
 export function SlopeChart({
@@ -64,30 +65,48 @@ export function SlopeChart({
   const strong = (row: (typeof rows)[number]) =>
     !anyHighlight || Boolean(row.highlight);
 
-  const side = Math.min(
-    width * 0.36,
-    Math.max(
-      72,
-      ...rows.flatMap((row) =>
-        row.real.map((v) => textWidth(`${row.label} ${text(v)}`) + 20)
-      ),
-      ...labels.map((name) => textWidth(name, 13) + 12)
+  const values = rows.flatMap((row) => row.real.map(text));
+  const side = Math.max(
+    Math.min(
+      width * 0.36,
+      Math.max(
+        72,
+        ...rows.flatMap((row) =>
+          row.real.map((v) => textWidth(`${row.label} ${text(v)}`) + PAD + 10)
+        ),
+        ...labels.map((name) => textWidth(name, 13) + 12)
+      )
+    ),
+    Math.min(
+      width * 0.45,
+      Math.max(0, ...values.map((v) => textWidth(v, SMALL) + PAD + 4))
     )
   );
   const x1 = side;
   const x2 = width - side;
-  const y = (v: number) => BOTTOM - (v / scale.max) * (BOTTOM - TOP);
+  const bottom = Math.max(HEIGHT - 14, TOP + (rows.length - 1) * GAP);
+  const height = bottom + 14;
+  const y = (v: number) => bottom - (v / scale.max) * (bottom - TOP);
   const ends = [0, 1].map((j) =>
     spreadLabels(
       rows.map((row) => y(row.drawn[j])),
       TOP,
-      BOTTOM,
+      bottom,
       GAP
     )
   );
-  const fit = charsThatFit(side - 14);
-  const name = (label: string, v: number) =>
-    truncate(label, Math.max(3, fit - text(v).length - 1));
+  const room = side - PAD - 4;
+  // Cuts the name to what's left beside the value, shrinking to 11px first if the value alone won't fit.
+  const fitted = (label: string, v: number) => {
+    const words = text(v);
+    const size = textWidth(words) <= room ? 13 : SMALL;
+    const chars = charsThatFit(room - textWidth(words, size) - 6, size);
+    const name =
+      room - textWidth(words, size) - 6 >= textWidth("ab…", size)
+        ? truncate(label, chars)
+        : "";
+    return { words, size, name };
+  };
   const label = rows
     .map(
       (row) =>
@@ -100,7 +119,7 @@ export function SlopeChart({
       {...frame}
       frameRef={frameRef}
       width={width}
-      height={HEIGHT}
+      height={height}
       label={label}
     >
       {[x1, x2].map((at, j) => (
@@ -109,7 +128,7 @@ export function SlopeChart({
             x1={at}
             x2={at}
             y1={TOP - 10}
-            y2={BOTTOM}
+            y2={bottom}
             className="stroke-gryt-border"
           />
           <text
@@ -146,31 +165,48 @@ export function SlopeChart({
                 <title>{`${row.label}, ${labels[j]}: ${text(row.real[j])}`}</title>
               </circle>
             ))}
-            <text
-              x={x1 - 10}
-              y={ends[0][i]}
-              textAnchor="end"
-              dominantBaseline="middle"
-              className="text-[13px] tabular-nums"
-            >
-              <tspan className={nameClass}>
-                {name(row.label, row.real[0])}
-              </tspan>
-              <tspan dx={6} className="fill-gryt-muted">
-                {text(row.real[0])}
-              </tspan>
-            </text>
-            <text
-              x={x2 + 10}
-              y={ends[1][i]}
-              dominantBaseline="middle"
-              className="text-[13px] tabular-nums"
-            >
-              <tspan className="fill-gryt-muted">{text(row.real[1])}</tspan>
-              <tspan dx={6} className={nameClass}>
-                {name(row.label, row.real[1])}
-              </tspan>
-            </text>
+            {[x1, x2].map((at, j) => {
+              const dot = y(row.drawn[j]);
+              const to = ends[j][i];
+              const out = j ? 1 : -1;
+              const { words, size, name: cut } = fitted(row.label, row.real[j]);
+              const nameSpan = (key: string, dx?: number) =>
+                cut && (
+                  <tspan key={key} dx={dx} className={nameClass}>
+                    {cut}
+                  </tspan>
+                );
+              const valueSpan = (dx?: number) => (
+                <tspan key="v" dx={dx} className="fill-gryt-muted">
+                  {words}
+                </tspan>
+              );
+              return (
+                <g key={`l${String(j)}`}>
+                  {Math.abs(to - dot) > 2 && (
+                    <line
+                      x1={at + out * 6}
+                      y1={dot}
+                      x2={at + out * (PAD - 3)}
+                      y2={to}
+                      className="stroke-gryt-muted"
+                      strokeWidth={1}
+                    />
+                  )}
+                  <text
+                    x={at + out * PAD}
+                    y={to}
+                    textAnchor={j ? "start" : "end"}
+                    dominantBaseline="middle"
+                    className={`${size === 13 ? "text-[13px]" : "text-[11px]"} tabular-nums`}
+                  >
+                    {j
+                      ? [valueSpan(), nameSpan("n", 6)]
+                      : [nameSpan("n"), valueSpan(cut ? 6 : undefined)]}
+                  </text>
+                </g>
+              );
+            })}
           </g>
         );
       })}

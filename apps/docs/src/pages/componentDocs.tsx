@@ -1102,6 +1102,7 @@ export function ComponentPreview({
       return (
         <div className="w-full max-w-2xl">
           <SlopeChart
+            placeholder
             title="Members online"
             labels={["Monday", "Friday"]}
             rows={[
@@ -1122,10 +1123,10 @@ export function ComponentPreview({
             unit="ms"
             labels={["Old app", "New app"]}
             rows={[
-              { label: "Same city", before: 38, after: 14 },
-              { label: "Same country", before: 52, after: 23 },
-              { label: "Across Europe", before: 71, after: 41 },
-              { label: "Transatlantic", before: 128, after: 96 }
+              { label: "Voice", before: 38, after: 14 },
+              { label: "Video", before: 52, after: 23 },
+              { label: "Screen share", before: 71, after: 41 },
+              { label: "Shared browser", before: 128, after: 96 }
             ]}
           />
         </div>

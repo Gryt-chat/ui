@@ -1311,6 +1311,7 @@ function LayoutPicker() {
         note: "With no row highlighted every line is in the accent. Labels that would overlap get pushed apart.",
         preview: "slope-chart-all",
         code: `<SlopeChart
+  placeholder
   title="Members online"
   labels={["Monday", "Friday"]}
   rows={[
@@ -1338,10 +1339,10 @@ function LayoutPicker() {
   unit="ms"
   labels={["Old app", "New app"]}
   rows={[
-    { label: "Same city", before: 38, after: 14 },
-    { label: "Same country", before: 52, after: 23 },
-    { label: "Across Europe", before: 71, after: 41 },
-    { label: "Transatlantic", before: 128, after: 96 }
+    { label: "Voice", before: 38, after: 14 },
+    { label: "Video", before: 52, after: 23 },
+    { label: "Screen share", before: 71, after: 41 },
+    { label: "Shared browser", before: 128, after: 96 }
   ]}
 />`,
     examples: [

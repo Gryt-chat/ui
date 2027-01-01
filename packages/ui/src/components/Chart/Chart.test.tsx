@@ -133,6 +133,9 @@ describe("BarChart", () => {
     expect(
       container.querySelectorAll("svg text.fill-gryt-danger-11")
     ).toHaveLength(1);
+    expect(container.querySelector("rect[stroke-dasharray]")).toHaveClass(
+      "stroke-(--gryt-chart-placeholder)"
+    );
     expect(container.querySelector("figcaption")).not.toHaveTextContent(
       "Example data"
     );
@@ -907,7 +910,11 @@ describe("StatTile", () => {
     );
     const band = container.querySelector(".border-dashed");
     expect(band).toHaveTextContent("Example data, not measured yet");
-    expect(band).toHaveClass("bg-gryt-danger-3", "text-gryt-danger-11");
+    expect(band).toHaveClass(
+      "bg-gryt-danger-3",
+      "text-gryt-danger-11",
+      "border-(--gryt-chart-placeholder)"
+    );
     expect(screen.getByRole("img")).toHaveAccessibleName(
       "Example data, not measured yet. t trend: 1, 2"
     );
@@ -1886,6 +1893,13 @@ describe("SlopeChart", () => {
     [...container.querySelectorAll("line")].filter((l) =>
       l.getAttribute("stroke")
     );
+  const endLabels = (container: HTMLElement, anchor: "start" | "end") =>
+    [...container.querySelectorAll("text")].filter(
+      (t) =>
+        t.querySelector("tspan") && t.getAttribute("text-anchor") === anchor
+    );
+  const leaders = (container: HTMLElement) =>
+    container.querySelectorAll("line.stroke-gryt-muted");
 
   it("names both sides of every row", () => {
     render(
@@ -1947,13 +1961,87 @@ describe("SlopeChart", () => {
         }))}
       />
     );
-    const right = [...container.querySelectorAll("text")]
-      .filter((t) => t.querySelector("tspan") && !t.getAttribute("text-anchor"))
+    for (const anchor of ["start", "end"] as const) {
+      const ys = endLabels(container, anchor)
+        .map((t) => Number(t.getAttribute("y")))
+        .sort((a, b) => a - b);
+      expect(ys).toHaveLength(3);
+      expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(20);
+      expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(20);
+    }
+    expect(leaders(container).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("draws no leader for a label that stays by its dot", () => {
+    const { container } = render(
+      <SlopeChart
+        title="t"
+        rows={[
+          { label: "a", before: 10, after: 90 },
+          { label: "b", before: 90, after: 10 }
+        ]}
+      />
+    );
+    expect(leaders(container)).toHaveLength(0);
+  });
+
+  it("grows taller instead of letting many rows overlap", () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      label: `r${String(i)}`,
+      before: 10,
+      after: 10
+    }));
+    const { container } = render(<SlopeChart title="t" rows={many} />);
+    const ys = endLabels(container, "start")
       .map((t) => Number(t.getAttribute("y")))
       .sort((a, b) => a - b);
-    expect(right).toHaveLength(3);
-    expect(right[1] - right[0]).toBeGreaterThanOrEqual(20);
-    expect(right[2] - right[1]).toBeGreaterThanOrEqual(20);
+    for (let i = 1; i < ys.length; i++)
+      expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(20);
+    const height = Number(
+      container.querySelector("svg")?.getAttribute("viewBox")?.split(" ")[3]
+    );
+    expect(height).toBeGreaterThan(ys[ys.length - 1]);
+  });
+
+  it("cuts a name to fit beside its value, and drops it when a long value fills the side", () => {
+    atWidth(320);
+    const { container, unmount } = render(
+      <SlopeChart
+        title="t"
+        rows={[{ label: "A rather long channel name", before: 4, after: 2 }]}
+      />
+    );
+    const names = [...container.querySelectorAll("tspan")].map(
+      (t) => t.textContent
+    );
+    expect(names.some((n) => n?.endsWith("…"))).toBe(true);
+    unmount();
+    for (const [before, after] of [
+      [123456.7, 98765.4],
+      [12345678.9, 9876543.2]
+    ]) {
+      const { container: wide, unmount: done } = render(
+        <SlopeChart
+          title="t"
+          unit="kbps"
+          rows={[{ label: "Voice", before, after }]}
+        />
+      );
+      for (const text of wide.querySelectorAll("text")) {
+        if (!text.querySelector("tspan")) continue;
+        const x = Number(text.getAttribute("x"));
+        const words = text.textContent ?? "";
+        const size = text.getAttribute("class")?.includes("11px") ? 11 : 13;
+        const span = textWidth(words, size);
+        const [from, to] =
+          text.getAttribute("text-anchor") === "end"
+            ? [x - span, x]
+            : [x, x + span];
+        expect(from).toBeGreaterThanOrEqual(0);
+        expect(to).toBeLessThanOrEqual(320);
+      }
+      done();
+    }
   });
 
   it("writes the real value, leaves out rows that aren't finite, and renders on the server", () => {
@@ -2013,13 +2101,13 @@ describe("DumbbellChart", () => {
       Number(oldCity.getAttribute("cy"))
     );
     const value = (text: string) => screen.getByText(text);
-    expect(Number(value("14").getAttribute("y"))).toBeGreaterThan(
+    expect(Number(value("After 14").getAttribute("y"))).toBeGreaterThan(
       Number(newCity.getAttribute("cy"))
     );
-    expect(Number(value("90").getAttribute("y"))).toBeLessThan(
+    expect(Number(value("After 90").getAttribute("y"))).toBeLessThan(
       Number(newAbroad.getAttribute("cy"))
     );
-    expect(Number(value("70").getAttribute("y"))).toBeGreaterThan(
+    expect(Number(value("Before 70").getAttribute("y"))).toBeGreaterThan(
       Number(oldAbroad.getAttribute("cy"))
     );
   });
@@ -2031,18 +2119,22 @@ describe("DumbbellChart", () => {
         rows={[{ label: "a", before: 0.2, after: 100 }]}
       />
     );
-    expect(screen.getByText("0.2")).toHaveAttribute("text-anchor", "start");
-    expect(screen.getByText("0.2")).toHaveAttribute(
+    expect(screen.getByText("Before 0.2")).toHaveAttribute(
+      "text-anchor",
+      "start"
+    );
+    expect(screen.getByText("Before 0.2")).toHaveAttribute(
       "dominant-baseline",
       "middle"
     );
   });
 
   it("leaves a value near the axis to its title when the column is narrow too", () => {
-    atWidth(320);
+    atWidth(640);
     render(
       <DumbbellChart
         title="t"
+        labels={["Old", "New"]}
         rows={Array.from({ length: 8 }, (_, i) => ({
           label: `r${String(i)}`,
           before: 0.2,
@@ -2050,23 +2142,30 @@ describe("DumbbellChart", () => {
         }))}
       />
     );
-    expect(screen.queryByText("0.2")).toBeNull();
+    expect(screen.queryByText("Old 0.2")).toBeNull();
     expect(
-      screen.getAllByText("100", { selector: "text.font-semibold" })
+      screen.getAllByText("New 100", { selector: "text.font-semibold" })
     ).toHaveLength(8);
   });
 
   it("lays rows out sideways with values outside the two dots", () => {
     const { container } = render(
-      <DumbbellChart title="t" orientation="horizontal" rows={rows} />
+      <DumbbellChart
+        title="t"
+        orientation="horizontal"
+        rows={[{ label: "Same city", before: 90, after: 60 }]}
+      />
     );
     const [oldCity, newCity] = dots(container);
     expect(oldCity.getAttribute("cy")).toBe(newCity.getAttribute("cy"));
     expect(Number(oldCity.getAttribute("cx"))).toBeGreaterThan(
       Number(newCity.getAttribute("cx"))
     );
-    expect(screen.getByText("38")).toHaveAttribute("text-anchor", "start");
-    expect(screen.getByText("14")).toHaveAttribute("text-anchor", "end");
+    expect(screen.getByText("Before 90")).toHaveAttribute(
+      "text-anchor",
+      "start"
+    );
+    expect(screen.getByText("After 60")).toHaveAttribute("text-anchor", "end");
     expect(screen.getByText("Same city")).toHaveAttribute("text-anchor", "end");
   });
 
@@ -2078,9 +2177,32 @@ describe("DumbbellChart", () => {
         rows={[{ label: "Patch", before: 92, after: 3 }]}
       />
     );
-    const three = screen.getByText("3");
+    const three = screen.getByText("After 3");
     expect(three).toHaveAttribute("text-anchor", "start");
     expect(three).not.toHaveAttribute("dominant-baseline");
+  });
+
+  it("writes each dot's name in front of its value, so colour isn't the only cue", () => {
+    render(<DumbbellChart title="t" labels={["Old", "New"]} rows={rows} />);
+    for (const words of ["Old 38", "New 14", "Old 70", "New 90"])
+      expect(screen.getByText(words)).toBeInTheDocument();
+  });
+
+  it("drops the unit from column values before dropping the values", () => {
+    atWidth(640);
+    render(
+      <DumbbellChart
+        title="t"
+        unit="ms"
+        rows={Array.from({ length: 7 }, (_, i) => ({
+          label: `r${String(i)}`,
+          before: 38,
+          after: 14
+        }))}
+      />
+    );
+    expect(screen.getAllByText("Before 38")).toHaveLength(7);
+    expect(screen.queryByText("Before 38 ms")).toBeNull();
   });
 
   it("writes the real value, leaves out rows that aren't finite, and renders on the server", () => {
