@@ -10,6 +10,8 @@ import {
   columnsLeft,
   COLUMNS_HEIGHT,
   formatValue,
+  legendHeight,
+  LIMIT,
   niceScale,
   textWidth,
   truncate,
@@ -21,7 +23,7 @@ import { useChartWidth } from "./useChartWidth";
 
 export interface StackedBarChartRow {
   label: string;
-  /** One per series, in the same order. A value that isn't finite is left out, and a negative one counts as 0. */
+  /** One per series, in the same order. A value that isn't finite is left out, and a negative one counts as 0 but is written as it is. */
   values: readonly number[];
 }
 
@@ -39,36 +41,61 @@ export interface StackedBarChartProps
 interface Part {
   series: number;
   value: number;
+  real: number;
+  share: number;
   from: number;
   to: number;
+  seam: boolean;
 }
 
-const LEGEND = 24;
 const ROW = 34;
 const BAR = 24;
 const SEAM = 1.5;
 const PERCENT: Scale = { max: 100, step: 25 };
 
+function wholeShares(values: number[], total: number): number[] {
+  if (!total) return values.map(() => 0);
+  const raw = values.map((v) => (v / total) * 100);
+  const shares = raw.map(Math.floor);
+  const left = 100 - shares.reduce((sum, v) => sum + v, 0);
+  raw
+    .map((v, i) => ({ i, rest: v - Math.floor(v) }))
+    .sort((a, b) => b.rest - a.rest)
+    .slice(0, left)
+    .forEach(({ i }) => (shares[i] += 1));
+  return shares;
+}
+
 function stack(values: readonly number[], count: number, percent: boolean) {
   const parts = Array.from({ length: count }, (_, i) => ({
     series: i,
+    real: values[i],
     value: cleanValue(values[i])
   })).filter(
-    (part): part is { series: number; value: number } =>
+    (part): part is { series: number; real: number; value: number } =>
       part.value !== undefined
   );
   const total = parts.reduce((sum, part) => sum + part.value, 0);
-  let scaleBy = 1;
-  if (percent) scaleBy = total ? 100 / total : 0;
-  const starts = parts.map((_, i) =>
-    parts.slice(0, i).reduce((sum, part) => sum + part.value * scaleBy, 0)
+  const shares = wholeShares(
+    parts.map((part) => part.value),
+    total
   );
-  const stacked: Part[] = parts.map((part, i) => ({
-    ...part,
-    from: starts[i],
-    to: starts[i] + part.value * scaleBy
-  }));
-  return { parts: stacked, total };
+  let drawBy = total > LIMIT ? LIMIT / total : 1;
+  if (percent) drawBy = total ? 100 / total : 0;
+  const first = parts.findIndex((part) => part.value * drawBy > 0);
+  let at = 0;
+  const stacked: Part[] = parts.map((part, i) => {
+    const from = at;
+    at += part.value * drawBy;
+    return {
+      ...part,
+      share: shares[i],
+      from,
+      to: at,
+      seam: first >= 0 && i > first
+    };
+  });
+  return { parts: stacked, total, drawn: at };
 }
 
 /** Parts of a whole for each row, stacked in one bar. Columns by default; horizontal puts the labels on the left. */
@@ -89,16 +116,16 @@ export function StackedBarChart({
       ...stack(row.values, series.length, percent)
     }))
     .filter((row) => row.parts.length > 0);
-  const totals = niceScale(Math.max(0, ...rows.map((row) => row.total)));
+  const totals = niceScale(Math.max(0, ...rows.map((row) => row.drawn)));
   const scale = percent ? PERCENT : totals;
   const axis = percent ? { unit: "%" } : value;
   const digits = valueDigits(totals);
   const amount = (v: number) => formatValue(v, value, digits);
+  const shareText = (part: Part) =>
+    part.share === 0 && part.value > 0 ? "<1%" : `${String(part.share)}%`;
   const partText = (part: Part, total: number) => {
-    const share = total
-      ? ` (${formatValue((part.value / total) * 100, { unit: "%" }, 0)})`
-      : "";
-    return `${series[part.series]} ${amount(part.value)}${percent ? share : ""}`;
+    const share = percent && total ? ` (${shareText(part)})` : "";
+    return `${series[part.series]} ${amount(part.real)}${share}`;
   };
   const rowText = (row: (typeof rows)[number]) =>
     `${row.parts.map((part) => partText(part, row.total)).join(", ")}${percent ? "" : `, total ${amount(row.total)}`}`;
@@ -111,6 +138,7 @@ export function StackedBarChart({
 
   if (orientation === "vertical") {
     const left = columnsLeft(scale, axis);
+    const legendSize = legendHeight([...series], left, width);
     const top = 26;
     const bottom = COLUMNS_HEIGHT - 50;
     const slot = (width - left - 8) / Math.max(1, rows.length);
@@ -125,34 +153,37 @@ export function StackedBarChart({
       ? undefined
       : [value, { format: value.format }].find(fits);
     return (
-      <ChartFrame {...frameProps} height={COLUMNS_HEIGHT + LEGEND}>
+      <ChartFrame {...frameProps} height={COLUMNS_HEIGHT + legendSize}>
         <ChartLegend left={left} width={width} items={legend} />
-        <g transform={`translate(0 ${String(LEGEND)})`}>
+        <g transform={`translate(0 ${String(legendSize)})`}>
           <ColumnGrid scale={scale} value={axis} width={width} y={y} />
           {rows.map((row, i) => {
             const cx = left + slot * (i + 0.5);
             return (
               <g key={i}>
-                {row.parts.map((part, j) => (
-                  <rect
-                    key={j}
-                    x={cx - barWidth / 2}
-                    y={y(part.to)}
-                    width={barWidth}
-                    height={Math.max(
-                      0,
-                      y(part.from) - y(part.to) - (j ? SEAM : 0)
-                    )}
-                    rx={2}
-                    fill={chartColor(part.series)}
-                  >
-                    <title>{`${row.label}, ${partText(part, row.total)}`}</title>
-                  </rect>
-                ))}
+                {row.parts.map(
+                  (part, j) =>
+                    part.to > part.from && (
+                      <rect
+                        key={j}
+                        x={cx - barWidth / 2}
+                        y={y(part.to)}
+                        width={barWidth}
+                        height={Math.max(
+                          0,
+                          y(part.from) - y(part.to) - (part.seam ? SEAM : 0)
+                        )}
+                        rx={2}
+                        fill={chartColor(part.series)}
+                      >
+                        <title>{`${row.label}, ${partText(part, row.total)}`}</title>
+                      </rect>
+                    )
+                )}
                 {shown && (
                   <text
                     x={cx}
-                    y={y(row.parts[row.parts.length - 1].to) - 8}
+                    y={y(row.drawn) - 8}
                     textAnchor="middle"
                     className="fill-gryt-text text-[13px] tabular-nums"
                   >
@@ -184,21 +215,22 @@ export function StackedBarChart({
     Math.max(60, ...rows.map((row) => textWidth(row.label, 14) + 20))
   );
   const labelChars = charsThatFit(left - 14, 14);
+  const legendSize = legendHeight([...series], left, width);
   const right = percent
     ? 16
     : Math.max(56, ...rows.map((row) => textWidth(amount(row.total)) + 16));
-  const height = LEGEND + rows.length * ROW + 30;
+  const height = legendSize + rows.length * ROW + 30;
   const plot = Math.max(80, width - left - right);
   const x = (v: number) => left + (v / scale.max) * plot;
   return (
     <ChartFrame {...frameProps} height={height}>
       <ChartLegend left={left} width={width} items={legend} />
-      <g transform={`translate(0 ${String(LEGEND)})`}>
+      <g transform={`translate(0 ${String(legendSize)})`}>
         <ValueAxis
           scale={scale}
           x={x}
           top={0}
-          bottom={height - LEGEND - 22}
+          bottom={height - legendSize - 22}
           value={axis}
         />
         {rows.map((row, i) => {
@@ -214,25 +246,28 @@ export function StackedBarChart({
               >
                 {truncate(row.label, labelChars)}
               </text>
-              {row.parts.map((part, j) => (
-                <rect
-                  key={j}
-                  x={x(part.from) + (j ? SEAM : 0)}
-                  y={y}
-                  width={Math.max(
-                    0,
-                    x(part.to) - x(part.from) - (j ? SEAM : 0)
-                  )}
-                  height={BAR}
-                  rx={2}
-                  fill={chartColor(part.series)}
-                >
-                  <title>{`${row.label}, ${partText(part, row.total)}`}</title>
-                </rect>
-              ))}
+              {row.parts.map(
+                (part, j) =>
+                  part.to > part.from && (
+                    <rect
+                      key={j}
+                      x={x(part.from) + (part.seam ? SEAM : 0)}
+                      y={y}
+                      width={Math.max(
+                        0,
+                        x(part.to) - x(part.from) - (part.seam ? SEAM : 0)
+                      )}
+                      height={BAR}
+                      rx={2}
+                      fill={chartColor(part.series)}
+                    >
+                      <title>{`${row.label}, ${partText(part, row.total)}`}</title>
+                    </rect>
+                  )
+              )}
               {!percent && (
                 <text
-                  x={x(row.parts[row.parts.length - 1].to) + 8}
+                  x={x(row.drawn) + 8}
                   y={y + BAR / 2}
                   dominantBaseline="middle"
                   className="fill-gryt-text text-[13px] tabular-nums"

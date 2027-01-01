@@ -172,8 +172,8 @@ describe("BarChart with awkward data", () => {
     expect(screen.getByText("0.8 s")).toBeInTheDocument();
   });
 
-  it("leaves out values that aren't finite, and draws negatives as zero", () => {
-    render(
+  it("leaves out values that aren't finite, and draws negatives at zero but writes them", () => {
+    const { container } = render(
       <BarChart
         title="t"
         rows={[
@@ -184,7 +184,19 @@ describe("BarChart with awkward data", () => {
         ]}
       />
     );
-    expect(screen.getByRole("img")).toHaveAccessibleName("t: c 0; d 5");
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: c \u221220; d 5");
+    expect(screen.getByText("\u221220")).toBeInTheDocument();
+    const bars = [...container.querySelectorAll("rect")];
+    expect(bars[0].getAttribute("height")).toBe("0");
+  });
+
+  it("writes a paired negative as it is", () => {
+    render(
+      <PairedBarChart title="t" rows={[{ label: "a", before: -2, after: 3 }]} />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: Before \u22122, After 3"
+    );
   });
 
   it("reads a reversed whisker pair low to high and fits it in the scale", () => {
@@ -1490,7 +1502,7 @@ describe("StackedBarChart", () => {
     const { container } = render(
       <StackedBarChart title="t" series={series} rows={rows} />
     );
-    const week2 = parts(container).slice(3);
+    const week2 = parts(container).slice(2);
     expect(week2.map((r) => r.getAttribute("fill"))).toEqual([
       chartColor(0),
       chartColor(1),
@@ -1538,13 +1550,13 @@ describe("StackedBarChart", () => {
       />
     );
     expect(screen.getByRole("img")).toHaveAccessibleName(
-      "t: Week 1: Text 30 kbps (75%), Images 10 kbps (25%), Voice 0 kbps (0%); Week 2: Text 20 kbps (33%), Images 20 kbps (33%), Voice 20 kbps (33%)"
+      "t: Week 1: Text 30 kbps (75%), Images 10 kbps (25%), Voice 0 kbps (0%); Week 2: Text 20 kbps (34%), Images 20 kbps (33%), Voice 20 kbps (33%)"
     );
-    const heights = (i: number) =>
+    const heights = (from: number, to: number) =>
       parts(container)
-        .slice(i * 3, i * 3 + 3)
+        .slice(from, to)
         .reduce((sum, r) => sum + Number(r.getAttribute("height")), 0);
-    expect(Math.abs(heights(0) - heights(1))).toBeLessThan(4);
+    expect(Math.abs(heights(0, 2) - heights(2, 5))).toBeLessThan(4);
     expect(totals(container)).toEqual([]);
     expect(screen.getByText("100%")).toBeInTheDocument();
   });
@@ -1580,7 +1592,7 @@ describe("StackedBarChart", () => {
       />
     );
     expect(screen.getByRole("img")).toHaveAccessibleName(
-      "t: r1: b 0, total 0; r3: a 2, total 2"
+      "t: r1: b \u22125, total 0; r3: a 2, total 2"
     );
   });
 
@@ -1612,5 +1624,112 @@ describe("StackedBarChart", () => {
     expect(
       renderToString(<StackedBarChart title="t" series={series} rows={rows} />)
     ).toContain("<rect");
+  });
+
+  it("draws nothing for an empty part, and seams only between drawn parts", () => {
+    const { container } = render(
+      <StackedBarChart
+        title="t"
+        series={series}
+        rows={[{ label: "r", values: [0, 10, 10] }]}
+      />
+    );
+    const [low, high] = parts(container);
+    expect(parts(container)).toHaveLength(2);
+    expect(low.getAttribute("fill")).toBe(chartColor(1));
+    const bottom = (r: Element) =>
+      Number(r.getAttribute("y")) + Number(r.getAttribute("height"));
+    expect(bottom(low)).toBeCloseTo(220);
+    expect(Number(low.getAttribute("y")) - bottom(high)).toBeCloseTo(1.5);
+  });
+
+  it("leaves a seam between parts sideways too", () => {
+    const { container } = render(
+      <StackedBarChart
+        title="t"
+        orientation="horizontal"
+        series={series}
+        rows={[{ label: "r", values: [10, 10] }]}
+      />
+    );
+    const [a, b] = parts(container);
+    expect(Number(b.getAttribute("x"))).toBeCloseTo(
+      Number(a.getAttribute("x")) + Number(a.getAttribute("width")) + 1.5
+    );
+  });
+
+  it("keeps each part's colour by series when an earlier one is left out", () => {
+    const { container } = render(
+      <StackedBarChart
+        title="t"
+        series={series}
+        rows={[{ label: "r", values: [Number.NaN, 5, 5] }]}
+      />
+    );
+    expect(parts(container).map((r) => r.getAttribute("fill"))).toEqual([
+      chartColor(1),
+      chartColor(2)
+    ]);
+  });
+
+  it("writes no totals sideways in percent mode", () => {
+    const { container } = render(
+      <StackedBarChart
+        title="t"
+        percent
+        orientation="horizontal"
+        series={series}
+        rows={rows}
+      />
+    );
+    expect(totals(container)).toEqual([]);
+  });
+
+  it("makes shares add to 100 and writes a tiny one as <1%", () => {
+    render(
+      <StackedBarChart
+        title="t"
+        percent
+        series={series}
+        rows={[
+          { label: "a", values: [1, 1, 1] },
+          { label: "b", values: [1000, 1, 0] }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: Text 1 (34%), Images 1 (33%), Voice 1 (33%); b: Text 1,000 (100%), Images 1 (<1%), Voice 0 (0%)"
+    );
+  });
+
+  it("survives totals past what a number can hold", () => {
+    const { container } = render(
+      <StackedBarChart
+        title="t"
+        series={["a", "b"]}
+        rows={[{ label: "r", values: [1e300, 1e300] }]}
+      />
+    );
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+    for (const rect of parts(container))
+      expect(Number(rect.getAttribute("y"))).toBeGreaterThanOrEqual(0);
+  });
+
+  it("wraps a legend that doesn't fit in one row, and leaves a short one alone", () => {
+    atWidth(320);
+    const { container } = render(
+      <StackedBarChart
+        title="t"
+        series={["Text messages", "Images", "Voice notes", "Reactions"]}
+        rows={rows}
+      />
+    );
+    const swatches = [...container.querySelectorAll("rect")].filter(
+      (r) => r.getAttribute("width") === "12"
+    );
+    const rowsUsed = new Set(swatches.map((r) => r.getAttribute("y")));
+    expect(rowsUsed.size).toBeGreaterThan(1);
+    expect(screen.getByText("Text messages")).toBeInTheDocument();
+    expect(screen.queryByText(/…/)).toBeNull();
   });
 });

@@ -5,14 +5,17 @@ import {
   formatValue,
   textWidth,
   tickLabels,
+  LEGEND_ROW,
+  legendLayout,
   ticks,
-  truncate,
   wrapLabel
 } from "./chartScale";
 import type { ChartValueFormat, Scale } from "./chartScale";
 
 export interface ColumnBar {
   value: number;
+  /** Written above the bar instead of value, when the drawing is clamped. */
+  shown?: number;
   range?: readonly [number, number];
   className: string;
   title: string;
@@ -53,7 +56,9 @@ export function Columns({
   const maxChars = charsThatFit(slot - 6);
   const y = (v: number) => bottom - (v / scale.max) * (bottom - top);
   const room = perGroup === 1 ? slot - 6 : barWidth + GAP;
-  const values = groups.flatMap((group) => group.bars.map((bar) => bar.value));
+  const values = groups.flatMap((group) =>
+    group.bars.map((bar) => bar.shown ?? bar.value)
+  );
   const fits = (format: ChartValueFormat) =>
     values.every((v) => textWidth(formatValue(v, format, digits)) <= room);
   const shown = [value, { format: value.format }].find(fits);
@@ -69,7 +74,7 @@ export function Columns({
             {group.bars.map((bar, j) => {
               const mid = start + j * (barWidth + GAP) + barWidth / 2;
               const range = bar.range;
-              const label = valueText(bar.value);
+              const label = valueText(bar.shown ?? bar.value);
               return (
                 <g key={j}>
                   <title>{bar.title}</title>
@@ -190,23 +195,21 @@ export function ChartLegend({
   left?: number;
   width: number;
 }) {
-  const maxChars = charsThatFit(
-    (width - left) / Math.max(1, items.length) - 24
-  );
-  const texts = items.map((item) => truncate(item.label, maxChars));
-  const starts = texts.map((_, i) =>
-    texts.slice(0, i).reduce((sum, text) => sum + 24 + textWidth(text), left)
+  const spots = legendLayout(
+    items.map((item) => item.label),
+    left,
+    width
   );
   return (
     <g>
       {items.map((item, i) => {
-        const text = texts[i];
-        const at = starts[i];
+        const { text, x: at, row } = spots[i];
+        const top = row * LEGEND_ROW;
         return (
           <g key={i}>
             <rect
               x={at}
-              y={2}
+              y={top + 2}
               width={12}
               height={12}
               rx={3}
@@ -215,7 +218,7 @@ export function ChartLegend({
             />
             <text
               x={at + 18}
-              y={8}
+              y={top + 8}
               dominantBaseline="middle"
               className="fill-gryt-muted text-[13px]"
             >
