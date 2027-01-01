@@ -10,6 +10,7 @@ import {
   ticks,
   wrapLabel
 } from "./chartScale";
+import { LineChart } from "./LineChart";
 import { PieChart } from "./PieChart";
 import { Sparkline } from "./Sparkline";
 import { StatTile } from "./StatTile";
@@ -905,5 +906,184 @@ describe("Sparkline", () => {
     expect(
       renderToString(<Sparkline label="t" values={[1, 2]} />)
     ).not.toContain("<path");
+  });
+});
+
+describe("LineChart", () => {
+  const memoryLines = [
+    {
+      label: "Old",
+      points: [
+        { x: 0, y: 448 },
+        { x: 10, y: 495 },
+        { x: 20, y: 530 }
+      ]
+    },
+    {
+      label: "New",
+      highlight: true,
+      points: [
+        { x: 0, y: 56 },
+        { x: 10, y: 59 },
+        { x: 20, y: 61 }
+      ]
+    }
+  ];
+
+  it("names every point of every line", () => {
+    render(
+      <LineChart
+        title="Memory"
+        unit="MB"
+        formatX={(x) => `${String(x)} min`}
+        series={memoryLines}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Memory: Old: 0 min 448 MB, 10 min 495 MB, 20 min 530 MB; New: 0 min 56 MB, 10 min 59 MB, 20 min 61 MB"
+    );
+  });
+
+  it("writes each line's name and last value at its right end", () => {
+    const { container } = render(
+      <LineChart title="Memory" unit="MB" series={memoryLines} />
+    );
+    const ends = [...container.querySelectorAll("text")]
+      .filter((t) => t.querySelector("tspan"))
+      .map((t) => t.textContent);
+    expect(ends).toEqual(["Old530 MB", "New61 MB"]);
+  });
+
+  it("drops the end value before cutting a name on a narrow chart", () => {
+    atWidth(320);
+    const { container } = render(
+      <LineChart
+        title="t"
+        unit="MB"
+        series={memoryLines.map((line) => ({
+          ...line,
+          label: `${line.label} desktop app`
+        }))}
+      />
+    );
+    const ends = [...container.querySelectorAll("text")]
+      .filter((t) => t.querySelector("tspan"))
+      .map((t) => t.textContent ?? "");
+    for (const end of ends) expect(end).not.toMatch(/MB/);
+    expect(container.querySelector("circle > title")).toHaveTextContent(
+      "Old desktop app, 0: 448 MB"
+    );
+  });
+
+  it("puts the highlighted line in the accent and the rest in grey", () => {
+    const { container } = render(<LineChart title="t" series={memoryLines} />);
+    const strokes = [...container.querySelectorAll("polyline")].map((p) =>
+      p.getAttribute("stroke")
+    );
+    expect(strokes).toEqual([
+      "var(--gryt-chart-muted)",
+      "var(--gryt-chart-accent)"
+    ]);
+  });
+
+  it("gives each line a chart colour when none is highlighted", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={memoryLines.map(({ label, points }) => ({ label, points }))}
+      />
+    );
+    const strokes = [...container.querySelectorAll("polyline")].map((p) =>
+      p.getAttribute("stroke")
+    );
+    expect(strokes[0]).toContain("--gryt-chart-1");
+    expect(strokes[1]).toContain("--gryt-chart-2");
+  });
+
+  it("puts a title on every point", () => {
+    const { container } = render(
+      <LineChart title="t" unit="MB" series={memoryLines} />
+    );
+    expect(container.querySelectorAll("circle > title")).toHaveLength(6);
+    expect(container.querySelector("circle > title")).toHaveTextContent(
+      "Old, 0: 448 MB"
+    );
+  });
+
+  it("writes dates as month and day, and shades a band", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        band={{
+          from: new Date("2027-01-02"),
+          to: new Date("2027-01-03"),
+          label: "Launch"
+        }}
+        series={[
+          {
+            label: "Messages",
+            points: [1, 2, 3].map((d) => ({
+              x: new Date(Date.UTC(2027, 0, d)),
+              y: d * 100
+            }))
+          }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: Messages: Jan 1 100, Jan 2 200, Jan 3 300"
+    );
+    expect(container.querySelector("rect.opacity-10 + text")).toHaveTextContent(
+      "Launch"
+    );
+  });
+
+  it("leaves out points that aren't finite and lines with none left", () => {
+    render(
+      <LineChart
+        title="t"
+        series={[
+          {
+            label: "a",
+            points: [
+              { x: 0, y: 1 },
+              { x: 1, y: Number.NaN },
+              { x: Number.POSITIVE_INFINITY, y: 3 },
+              { x: 2, y: -4 }
+            ]
+          },
+          { label: "b", points: [{ x: 0, y: Number.NaN }] }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("t: a: 0 1, 2 0");
+  });
+
+  it("keeps end labels apart when the lines finish close together", () => {
+    const { container } = render(
+      <LineChart
+        title="t"
+        series={["a", "b", "c"].map((label, i) => ({
+          label,
+          points: [
+            { x: 0, y: 10 },
+            { x: 1, y: 50 + i * 0.1 }
+          ]
+        }))}
+      />
+    );
+    const ys = [...container.querySelectorAll("text")]
+      .filter((t) => t.querySelector("tspan"))
+      .map((t) => Number(t.getAttribute("y")))
+      .sort((a, b) => a - b);
+    for (let i = 1; i < ys.length; i++)
+      expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(16);
+  });
+
+  it("fills under the lines with area, and renders on the server", () => {
+    const html = renderToString(
+      <LineChart title="t" area series={memoryLines} />
+    );
+    expect(html.match(/<path/g)).toHaveLength(2);
   });
 });
