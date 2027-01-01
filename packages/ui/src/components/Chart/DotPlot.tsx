@@ -106,10 +106,11 @@ export function DotPlot({
   const digits = valueDigits(scale);
   const text = (v: number) => formatValue(v, value, digits);
   const anyHighlight = rows.some((row) => row.highlight);
+  // The fill is see-through, so a full-opacity ring keeps each dot at 3:1.
   const dotClass = (row: (typeof rows)[number]) =>
     !anyHighlight || row.highlight
-      ? "fill-(--gryt-chart-accent)"
-      : "fill-(--gryt-chart-muted)";
+      ? "fill-(--gryt-chart-accent) stroke-(--gryt-chart-accent)"
+      : "fill-(--gryt-chart-muted) stroke-(--gryt-chart-muted)";
   const rowText = (row: (typeof rows)[number]) => {
     const reals = row.samples.map((s) => s.real);
     const [low, high] = extent(reals);
@@ -147,6 +148,7 @@ export function DotPlot({
                   cy={y(s.drawn)}
                   r={DOT}
                   fillOpacity={DOT_OPACITY}
+                  strokeWidth={1}
                   className={dotClass(row)}
                 >
                   <title>{`${row.label}: ${text(s.real)}`}</title>
@@ -233,6 +235,7 @@ export function DotPlot({
                 cy={top + jitter(j) * BAND}
                 r={DOT}
                 fillOpacity={DOT_OPACITY}
+                strokeWidth={1}
                 className={dotClass(row)}
               >
                 <title>{`${row.label}: ${text(s.real)}`}</title>

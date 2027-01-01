@@ -2325,7 +2325,9 @@ describe("DotPlot", () => {
     const classes = [...container.querySelectorAll("circle")].map((d) =>
       d.getAttribute("class")
     );
-    expect(new Set(classes)).toEqual(new Set(["fill-(--gryt-chart-accent)"]));
+    expect(new Set(classes)).toEqual(
+      new Set(["fill-(--gryt-chart-accent) stroke-(--gryt-chart-accent)"])
+    );
   });
 
   it("sorts rows by median, highest first when descending", () => {
@@ -2343,6 +2345,35 @@ describe("DotPlot", () => {
     expect(new Set(dots.map((d) => d.getAttribute("cx"))).size).toBe(6);
     expect(new Set(dots.map((d) => d.getAttribute("cy"))).size).toBe(1);
     for (const dot of dots) expect(dot).toHaveAttribute("fill-opacity", "0.6");
+  });
+
+  it("rings each see-through dot in its own colour at full opacity", () => {
+    const { container } = render(<DotPlot title="t" rows={rows} />);
+    const dots = [...container.querySelectorAll("circle")];
+    expect(dots[0]).toHaveClass("stroke-(--gryt-chart-muted)");
+    expect(dots[3]).toHaveClass("stroke-(--gryt-chart-accent)");
+    for (const dot of dots) {
+      expect(dot).toHaveAttribute("stroke-width", "1");
+      expect(dot).not.toHaveAttribute("stroke-opacity");
+    }
+  });
+
+  it("leaves medians to the titles when a column is too narrow to write them", () => {
+    atWidth(320);
+    const { container } = render(
+      <DotPlot
+        title="t"
+        unit="ms"
+        rows={Array.from({ length: 8 }, (_, i) => ({
+          label: `r${String(i)}`,
+          samples: [1000 + i, 2000 + i]
+        }))}
+      />
+    );
+    expect(container.querySelectorAll("text.fill-gryt-text")).toHaveLength(0);
+    expect(container.querySelector("line > title")).toHaveTextContent(
+      "r0, median: 1,500 ms"
+    );
   });
 
   it("writes the median past the last dot when sideways", () => {
