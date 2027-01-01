@@ -93,7 +93,9 @@ export interface ComponentDoc {
     | "slope-chart"
     | "slope-chart-all"
     | "dumbbell-chart"
-    | "dumbbell-chart-horizontal";
+    | "dumbbell-chart-horizontal"
+    | "dot-plot"
+    | "dot-plot-horizontal";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -157,7 +159,8 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "LineChart", slug: "line-chart" },
       { name: "StackedBarChart", slug: "stacked-bar-chart" },
       { name: "SlopeChart", slug: "slope-chart" },
-      { name: "DumbbellChart", slug: "dumbbell-chart" }
+      { name: "DumbbellChart", slug: "dumbbell-chart" },
+      { name: "DotPlot", slug: "dot-plot" }
     ]
   },
   {
@@ -1359,6 +1362,51 @@ function LayoutPicker() {
   rows={[
     { label: "Full install", before: 92, after: 18 },
     { label: "Patch release", before: 92, after: 3 }
+  ]}
+/>`
+      }
+    ]
+  },
+  {
+    slug: "dot-plot",
+    name: "DotPlot",
+    description:
+      "Every sample of each row as a dot, with a line at the median and the median written above. Shows the spread a single bar hides.",
+    importName: "DotPlot",
+    preview: "dot-plot",
+    code: `import { DotPlot } from "@gryt/ui";
+
+<DotPlot
+  placeholder
+  title="Voice latency, every call"
+  unit="ms"
+  rows={[
+    {
+      label: "Old app",
+      samples: Array.from({ length: 40 }, (_, i) => 30 + ((i * 37) % 23))
+    },
+    {
+      label: "New app",
+      highlight: true,
+      samples: Array.from({ length: 40 }, (_, i) => 12 + ((i * 29) % 9))
+    }
+  ]}
+/>`,
+    examples: [
+      {
+        title: "Sideways and sorted",
+        note: "orientation=\"horizontal\" puts the labels on the left and writes each median at the end of its row. sort orders the rows by median.",
+        preview: "dot-plot-horizontal",
+        code: `<DotPlot
+  placeholder
+  orientation="horizontal"
+  sort="ascending"
+  title="Time to join a call"
+  unit="s"
+  rows={[
+    { label: "Desktop", samples: [0.4, 0.5, 0.5, 0.6, 0.6, 0.7, 0.9, 1.2] },
+    { label: "Phone", samples: [0.6, 0.8, 0.9, 0.9, 1.1, 1.3, 1.6, 2.1] },
+    { label: "Browser", samples: [0.5, 0.6, 0.7, 0.8, 0.8, 1, 1.1, 1.4] }
   ]}
 />`
       }

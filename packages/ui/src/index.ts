@@ -283,6 +283,8 @@ export type {
 } from "./components/Chart/BarChart";
 export { PieChart } from "./components/Chart/PieChart";
 export type { PieChartProps, PieChartSlice } from "./components/Chart/PieChart";
+export { DotPlot } from "./components/Chart/DotPlot";
+export type { DotPlotProps, DotPlotRow } from "./components/Chart/DotPlot";
 export { DumbbellChart } from "./components/Chart/DumbbellChart";
 export type {
   DumbbellChartProps,

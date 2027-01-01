@@ -13,6 +13,7 @@ import {
   ticks,
   wrapLabel
 } from "./chartScale";
+import { DotPlot } from "./DotPlot";
 import { DumbbellChart } from "./DumbbellChart";
 import { LineChart } from "./LineChart";
 import { PieChart } from "./PieChart";
@@ -2234,5 +2235,135 @@ describe("DumbbellChart", () => {
     expect(renderToString(<DumbbellChart title="t" rows={rows} />)).toContain(
       "<circle"
     );
+  });
+});
+
+describe("DotPlot", () => {
+  const rows = [
+    { label: "Old", samples: [30, 40, 50] },
+    { label: "New", samples: [12, 14, 16, 18], highlight: true }
+  ];
+  const medians = (container: HTMLElement) =>
+    [...container.querySelectorAll("line")].filter((l) =>
+      l.querySelector("title")
+    );
+
+  it("names the median and every sample of every row", () => {
+    render(<DotPlot title="Latency" unit="ms" rows={rows} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Latency: Old: median 40 ms; 30 ms, 40 ms, 50 ms. New: median 15 ms; 12 ms, 14 ms, 16 ms, 18 ms"
+    );
+  });
+
+  it("draws a dot with a title for every sample, the highlight in the accent", () => {
+    const { container } = render(<DotPlot title="t" rows={rows} />);
+    const dots = [...container.querySelectorAll("circle")];
+    expect(dots).toHaveLength(7);
+    expect(dots[0]).toHaveClass("fill-(--gryt-chart-muted)");
+    expect(dots[3]).toHaveClass("fill-(--gryt-chart-accent)");
+    expect(dots[0].querySelector("title")).toHaveTextContent("Old: 30");
+  });
+
+  it("is columns by default, with the median line across each strip", () => {
+    const { container } = render(<DotPlot title="t" rows={rows} />);
+    const dots = [...container.querySelectorAll("circle")];
+    const ys = dots.slice(0, 3).map((d) => Number(d.getAttribute("cy")));
+    expect(ys[0]).toBeGreaterThan(ys[2]);
+    const [old] = medians(container);
+    expect(old.getAttribute("y1")).toBe(old.getAttribute("y2"));
+    expect(Number(old.getAttribute("y1"))).toBeCloseTo(ys[1]);
+    expect(old.querySelector("title")).toHaveTextContent("Old, median: 40");
+    const xs = dots.slice(0, 3).map((d) => Number(d.getAttribute("cx")));
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(
+      Number(old.getAttribute("x1"))
+    );
+    expect(Math.max(...xs)).toBeLessThanOrEqual(Number(old.getAttribute("x2")));
+  });
+
+  it("writes each median above its strip", () => {
+    const { container } = render(<DotPlot title="t" rows={rows} />);
+    const written = [...container.querySelectorAll("text.fill-gryt-text")];
+    expect(written.map((t) => t.textContent)).toEqual(["40", "15"]);
+    const top = Math.min(
+      ...[...container.querySelectorAll("circle")]
+        .slice(0, 3)
+        .map((d) => Number(d.getAttribute("cy")))
+    );
+    expect(Number(written[0].getAttribute("y"))).toBeLessThan(top);
+  });
+
+  it("lays rows out sideways and sorts them by median", () => {
+    const { container } = render(
+      <DotPlot
+        title="t"
+        orientation="horizontal"
+        sort="ascending"
+        rows={rows}
+      />
+    );
+    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(
+      /^t: New: .*\. Old: /
+    );
+    const [first] = medians(container);
+    expect(first.getAttribute("x1")).toBe(first.getAttribute("x2"));
+    expect(screen.getByText("New")).toHaveAttribute("text-anchor", "end");
+    const dotYs = [...container.querySelectorAll("circle")]
+      .slice(0, 4)
+      .map((d) => Number(d.getAttribute("cy")));
+    expect(Math.max(...dotYs)).toBeLessThanOrEqual(
+      Number(first.getAttribute("y2"))
+    );
+  });
+
+  it("puts every row in the accent when none is highlighted", () => {
+    const { container } = render(
+      <DotPlot
+        title="t"
+        rows={rows.map(({ label, samples }) => ({ label, samples }))}
+      />
+    );
+    const classes = [...container.querySelectorAll("circle")].map((d) =>
+      d.getAttribute("class")
+    );
+    expect(new Set(classes)).toEqual(new Set(["fill-(--gryt-chart-accent)"]));
+  });
+
+  it("keeps the same spread on every render", () => {
+    const a = renderToString(<DotPlot title="t" rows={rows} />);
+    const b = renderToString(<DotPlot title="t" rows={rows} />);
+    expect(a).toBe(b);
+  });
+
+  it("leaves out samples that aren't finite, rows with none, and writes negatives", () => {
+    render(
+      <DotPlot
+        title="t"
+        rows={[
+          { label: "a", samples: [Number.NaN, -2, 4] },
+          { label: "b", samples: [Number.POSITIVE_INFINITY] }
+        ]}
+      />
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: median 1; \u22122, 4"
+    );
+  });
+
+  it("sums up a row with too many samples to list", () => {
+    const samples = Array.from({ length: 60 }, (_, i) => i);
+    render(<DotPlot title="t" rows={[{ label: "a", samples }]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "t: a: median 29.5; 60 samples from 0 to 59"
+    );
+  });
+
+  it("survives values at the ends of what a number can hold", () => {
+    const { container } = render(
+      <DotPlot
+        title="t"
+        rows={[{ label: "a", samples: [1e308, -1e308, 5e-324] }]}
+      />
+    );
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
   });
 });
