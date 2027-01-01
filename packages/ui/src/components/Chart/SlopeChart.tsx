@@ -172,7 +172,12 @@ export function SlopeChart({
               const { words, size, name: cut } = fitted(row.label, row.real[j]);
               const nameSpan = (key: string, dx?: number) =>
                 cut && (
-                  <tspan key={key} dx={dx} className={nameClass}>
+                  <tspan
+                    key={key}
+                    dx={dx}
+                    unicodeBidi="isolate"
+                    className={nameClass}
+                  >
                     {cut}
                   </tspan>
                 );

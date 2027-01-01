@@ -2003,6 +2003,19 @@ describe("SlopeChart", () => {
     expect(height).toBeGreaterThan(ys[ys.length - 1]);
   });
 
+  it("writes each end label just outside its dot, with the name isolated from the value", () => {
+    const { container } = render(<SlopeChart title="t" rows={rows} />);
+    const [left, right] = [...container.querySelectorAll("circle")].map((c) =>
+      Number(c.getAttribute("cx"))
+    );
+    const xs = (anchor: "start" | "end") =>
+      endLabels(container, anchor).map((t) => Number(t.getAttribute("x")));
+    expect(xs("end")).toEqual([left - 16, left - 16]);
+    expect(xs("start")).toEqual([right + 16, right + 16]);
+    const name = screen.getAllByText("Idle")[0];
+    expect(name).toHaveAttribute("unicode-bidi", "isolate");
+  });
+
   it("cuts a name to fit beside its value, and drops it when a long value fills the side", () => {
     atWidth(320);
     const { container, unmount } = render(
