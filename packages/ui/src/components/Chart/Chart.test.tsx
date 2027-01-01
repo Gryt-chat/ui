@@ -10,6 +10,7 @@ import {
   ticks,
   wrapLabel
 } from "./chartScale";
+import { PieChart } from "./PieChart";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -411,6 +412,47 @@ describe("PairedBarChart", () => {
     expect(screen.getByRole("img")).toHaveAccessibleName(
       "Memory: In a call: Gryt 1 612 MB, Gryt 2 88 MB"
     );
+  });
+});
+
+describe("PieChart", () => {
+  it("labels each slice with its share", () => {
+    render(
+      <PieChart
+        title="Install size"
+        unit="MB"
+        slices={[
+          { label: "Engine", value: 30 },
+          { label: "Assets", value: 10 }
+        ]}
+      />
+    );
+    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.getByText("25%")).toBeInTheDocument();
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Install size: Engine 30 MB, 75%; Assets 10 MB, 25%"
+    );
+  });
+
+  it("folds everything past five slices into Other", () => {
+    const slices = ["a", "b", "c", "d", "e", "f"].map((label) => ({
+      label,
+      value: 1
+    }));
+    const { container } = render(<PieChart title="t" slices={slices} />);
+    expect(container.querySelectorAll("path")).toHaveLength(5);
+    expect(screen.getByText("Other")).toBeInTheDocument();
+  });
+
+  it("writes a figure in the donut's hole", () => {
+    render(
+      <PieChart
+        title="t"
+        center={{ value: "92 MB", label: "total" }}
+        slices={[{ label: "a", value: 1 }]}
+      />
+    );
+    expect(screen.getByText("92 MB")).toBeInTheDocument();
   });
 });
 

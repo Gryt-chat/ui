@@ -78,7 +78,8 @@ export interface ComponentDoc {
     | "bar-chart"
     | "bar-chart-paired"
     | "bar-chart-horizontal"
-    | "bar-chart-placeholder";
+    | "bar-chart-placeholder"
+    | "pie-chart";
   code: string;
   /** Smaller examples under the main one, each with its own source. */
   examples?: Array<{ title: string; note: string; preview: ComponentDoc["preview"]; code: string }>;
@@ -135,7 +136,8 @@ export const componentNavSections: ComponentNavSection[] = [
       { name: "VideoPlayer", slug: "video-player" },
       { name: "WebhookCard", slug: "webhook-card" },
       { name: "MemberCard", slug: "member-card" },
-      { name: "BarChart", slug: "bar-chart" }
+      { name: "BarChart", slug: "bar-chart" },
+      { name: "PieChart", slug: "pie-chart" }
     ]
   },
   {
@@ -1052,6 +1054,27 @@ function LayoutPicker() {
 />`
       }
     ]
+  },
+  {
+    slug: "pie-chart",
+    name: "PieChart",
+    description:
+      "Shares of one whole as a donut or a pie, with each slice named beside it. Past five slices, the rest fold into Other.",
+    importName: "PieChart",
+    preview: "pie-chart",
+    code: `import { PieChart } from "@gryt/ui";
+
+<PieChart
+  title="What's in the installer"
+  unit="MB"
+  center={{ value: "72 MB", label: "total" }}
+  slices={[
+    { label: "App", value: 38 },
+    { label: "Voice engine", value: 21 },
+    { label: "Fonts and icons", value: 9 },
+    { label: "Translations", value: 4 }
+  ]}
+/>`
   },
   {
     slug: "context-menu",

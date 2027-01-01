@@ -5,3 +5,8 @@ export type {
   PairedBarChartProps,
   PairedBarChartRow
 } from "../components/Chart/BarChart";
+export { PieChart } from "../components/Chart/PieChart";
+export type {
+  PieChartProps,
+  PieChartSlice
+} from "../components/Chart/PieChart";
