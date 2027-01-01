@@ -45,6 +45,7 @@
   "/components/dumbbell-chart": { "date": "2027-01-01", "label": "New" },
   "/components/dot-plot": { "date": "2027-01-01", "label": "New" },
   "/components/histogram": { "date": "2027-01-01", "label": "New" },
+  "/components/timeline": { "date": "2027-01-01", "label": "New" },
   "/components/list-group": { "date": "2026-11-18", "label": "New" },
   "/components/steps": { "date": "2026-11-18", "label": "New" },
   "/components/navigation-menu": { "date": "2026-08-11", "label": "New" },

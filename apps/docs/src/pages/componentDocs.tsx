@@ -51,6 +51,7 @@ import {
   Sparkline,
   StackedBarChart,
   StatTile,
+  Timeline,
   Steps,
   Popover,
   Progress,
@@ -1212,6 +1213,22 @@ export function ComponentPreview({
             bins={8}
             highlight={[0, 1]}
             values={[0.4, 0.6, 0.7, 0.8, 0.8, 0.9, 0.9, 1.1, 1.2, 1.4, 1.5, 1.9, 2.3, 3.1]}
+          />
+        </div>
+      );
+    case "timeline":
+      return (
+        <div className="w-full max-w-2xl">
+          <Timeline
+            placeholder
+            title="Joining a voice channel"
+            unit="ms"
+            rows={[
+              { label: "Sign in to server", start: 0, end: 60 },
+              { label: "Open voice transport", start: 60, end: 95 },
+              { label: "First audio sent", start: 95, end: 110, highlight: true },
+              { label: "First audio heard", start: 110, end: 135 }
+            ]}
           />
         </div>
       );
