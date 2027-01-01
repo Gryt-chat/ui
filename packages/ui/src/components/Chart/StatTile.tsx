@@ -63,9 +63,7 @@ export function StatTile({
   if (good !== undefined) verdict = good ? "better" : "worse";
   const withUnit = (v: number) => formatValue(v, { unit, format });
   const against =
-    deltaText !== undefined && (delta !== undefined || p !== 0)
-      ? "than"
-      : "from";
+    deltaText && (delta !== undefined || p !== 0) ? "than" : "from";
   const compared = [
     deltaText,
     old !== undefined && `${against} ${withUnit(old)}`

@@ -885,6 +885,14 @@ describe("StatTile", () => {
     expect(screen.queryByText("84% smaller")).toBeNull();
   });
 
+  it("treats an empty delta as no change text", () => {
+    const { container } = render(
+      <StatTile label="t" value={25} unit="MB" before={155} delta="" />
+    );
+    expect(tileName()?.textContent).toBe("t: 25 MB, from 155 MB");
+    expect(changeText(container)).toBeUndefined();
+  });
+
   it("ignores an old number that isn't finite", () => {
     render(<StatTile label="t" value={5} unit="MB" before={Number.NaN} />);
     expect(tileName()?.textContent).toBe("t: 5 MB");
